@@ -7,9 +7,14 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="TRAX">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#07080c">
+<meta name="description" content="TRAX: juego de carreras. Circuitos, derrape, desafío del día, campeonatos y partidas online con amigos.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icono/favicon.png">
+<link rel="apple-touch-icon" href="icono/apple-touch-icon.png">
+<script>if('serviceWorker' in navigator&&(location.hostname.endsWith('github.io')||location.hostname==='localhost'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="room.js?v=mwe8o0kv"></script>
+<script src="room.js?v=mx52z7u0"></script>
 </head>
 <body>
 <title>TRAX</title>
@@ -977,6 +982,9 @@ html,body{background:#000;touch-action:manipulation}
 #i-diario small{font-size:.78rem}
 #i-diario b{font-size:1rem}
 #i-diario em{font-size:.88rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#op-datos p{margin:0 0 8px;line-height:1.35}
+#op-datos a{color:var(--oro);font-weight:700}
+.boton-borrar{width:100%;min-height:44px;border-radius:12px;border:1px solid #c0392b;background:rgba(192,57,43,.12);color:#ff8a7a;font-weight:700;cursor:pointer}
 /* Campeonato */
 #camp-final{display:grid;gap:6px;background:var(--carta);border:1px solid var(--linea);border-radius:16px;padding:10px 12px}
 #camp-final[hidden]{display:none}
@@ -1215,6 +1223,7 @@ body #arranque-tip{min-height:2.6em;max-width:min(80vw,340px);text-align:center;
       </div>
       <div class="grupo-op"><h3>Sonido</h3><button type="button" id="sonido2" class="boton-p"></button></div>
       <div class="grupo-op" id="op-cuenta" hidden><h3>Tu partida</h3><p id="cuenta-t"></p><button type="button" id="cuenta-g" class="boton-p">Entrar con Google</button></div>
+      <div class="grupo-op" id="op-datos"><h3>Tus datos</h3><p>Podés leer qué datos guarda el juego y para qué en la <a href="privacidad.html" target="_blank" rel="noopener">política de privacidad</a>.</p><button type="button" id="borrar-cuenta" class="boton-borrar">Borrar mi cuenta y mis datos</button></div>
     </div></div>
   </div>
   <div id="final" hidden>
@@ -3150,7 +3159,7 @@ if(typeof module!=='undefined')module.exports=Sim;
     }catch(e){console.warn('Sin sincronizar',e)}
   }
   function subir(){
-    if(!nube||!nube.user)return;
+    if(!nube||!nube.user||nube.borrando)return;
     if(!pref._t)pref._t=Date.now();
     let datos=JSON.stringify(pref);
     // Las vueltas grabadas de los fantasmas pesan mucho: si no entran, se sube solo el tiempo
@@ -3237,6 +3246,35 @@ if(typeof module!=='undefined')module.exports=Sim;
     $('cuenta-g').hidden=!anon;
   }
   $('cuenta-g').onclick=()=>conGoogle();
+  // Borra todo: la partida en la nube, tus tiempos y fantasmas del desafío, la cuenta y lo guardado en este teléfono
+  async function borrarCuenta(){
+    if(!confirm('¿Borrar tu cuenta y todos tus datos? Se pierden tus autos, tu plata, tus récords y tu lugar en los rankings. No se puede deshacer.'))return;
+    const b=$('borrar-cuenta');b.disabled=true;b.textContent='Borrando…';
+    alGuardar=null;
+    try{
+      if(nube&&nube.user){
+        nube.borrando=true;
+        const uid=nube.user.uid,db=nube.db,dias=[];
+        for(let i=0;i<60;i++)dias.push(new Date(Date.now()-i*864e5).toISOString().slice(0,10));
+        // Todos los tiempos y fantasmas de esos días, en un solo envío
+        const lote=db.batch();dias.forEach(f=>['t','f'].forEach(c=>lote.delete(db.collection('diario').doc(f).collection(c).doc(uid))));
+        await Promise.race([lote.commit().catch(e=>console.warn('Sin borrar el ranking',e)),new Promise(r=>setTimeout(r,10000))]);
+        await db.collection('jugadores').doc(uid).delete();
+        try{await nube.user.delete()}
+        catch(e){
+          if(e&&e.code==='auth/requires-recent-login'&&!nube.user.isAnonymous){await nube.user.reauthenticateWithPopup(new firebase.auth.GoogleAuthProvider());await nube.user.delete()}
+          else throw e;
+        }
+      }
+      try{localStorage.removeItem(LS)}catch{}
+      alert('Listo: se borraron tu cuenta y tus datos.');location.reload();
+    }catch(e){
+      console.warn('No se pudo borrar',e);if(nube)nube.borrando=false;
+      b.disabled=false;b.textContent='Borrar mi cuenta y mis datos';
+      alert('No se pudo terminar de borrar. Revisá la conexión y probá de nuevo.');
+    }
+  }
+  $('borrar-cuenta').onclick=borrarCuenta;
   abrirNube();
   function bannerDiario(cl){
     const d=datoDiario(),q=desafioDe(d.f),b=el('button',cl);b.type='button';
