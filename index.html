@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icono/apple-touch-icon.png">
 <script>if('serviceWorker' in navigator&&(location.hostname.endsWith('github.io')||location.hostname==='localhost'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="room.js?v=mx52z7u0"></script>
+<script src="room.js?v=mx5il2by"></script>
 </head>
 <body>
 <title>TRAX</title>
@@ -1889,6 +1889,8 @@ if(typeof module!=='undefined')module.exports=Sim;
   let alGuardar=null;
   const guardar=v=>{if(alGuardar)v._t=Date.now();try{localStorage.setItem(LS,JSON.stringify(v))}catch{}if(alGuardar)alGuardar()};
   const pref=leer();
+  // En la app de iPhone no se ofrece entrar con Google (Apple exigiría también «Iniciar sesión con Apple»)
+  const sinGoogle=(()=>{try{if(/TRAXiOS/.test(navigator.userAgent)||new URLSearchParams(location.search).get('app')==='ios')localStorage.setItem('trax-ios','1');return localStorage.getItem('trax-ios')==='1'}catch{return /TRAXiOS/.test(navigator.userAgent)}})();
   // Una sola vez: garaje, mejoras y auto elegido pasan del número viejo al nuevo; los autos que ya no están se olvidan
   // Vidrios: antes había tres tonos (claro, polarizado, negro); ahora cinco
   if(pref.vidrios5!==1){
@@ -3214,9 +3216,9 @@ if(typeof module!=='undefined')module.exports=Sim;
     const u=nube&&nube.user,anon=!u||u.isAnonymous,enLobby=actual==='titulo'&&!$('bienvenida').hidden;
     $('i-cuenta').hidden=!nube||!u;
     if(u)$('i-cuenta-t').textContent=anon?'Jugando como invitado':'✓ '+(u.email||'Cuenta de Google');
-    $('i-google').hidden=!anon;
+    $('i-google').hidden=!anon||sinGoogle;
     // La primera vez: el nombre del piloto y, si hay nube, Google o invitado
-    const pideCuenta=!!(u&&anon&&!pref.cuentaElegida),pideNombre=!pref.nombreVisto&&(!pref.nombre||pref.nombre==='Piloto');
+    const pideCuenta=!!(u&&anon&&!pref.cuentaElegida&&!sinGoogle),pideNombre=!pref.nombreVisto&&(!pref.nombre||pref.nombre==='Piloto');
     const esperaNube=enNube&&!u&&performance.now()<7000;
     const ver=enLobby&&!esperaNube&&(pideCuenta||pideNombre),ce=$('cuenta-elegir');
     if(ver&&ce.hidden){$('ce-nombre').value=pref.nombre&&pref.nombre!=='Piloto'?pref.nombre:''}
@@ -3243,7 +3245,7 @@ if(typeof module!=='undefined')module.exports=Sim;
     g.hidden=!nube;if(!nube)return;
     const u=nube.user,anon=!u||u.isAnonymous;
     $('cuenta-t').textContent=!u?'Conectando…':anon?'Se guarda en internet. Entrá con Google para seguir la misma partida en otro teléfono.':'Guardada en '+(u.email||'tu cuenta de Google')+'.';
-    $('cuenta-g').hidden=!anon;
+    $('cuenta-g').hidden=!anon||sinGoogle;if(anon&&sinGoogle&&u)$('cuenta-t').textContent='Tu partida se guarda en internet automáticamente.';
   }
   $('cuenta-g').onclick=()=>conGoogle();
   // Borra todo: la partida en la nube, tus tiempos y fantasmas del desafío, la cuenta y lo guardado en este teléfono
@@ -5352,7 +5354,7 @@ if(typeof module!=='undefined')module.exports=Sim;
     const b=$('arranque-b'),t=$('arranque-t'),p=Math.round(arranque.hechos/n*100);if(b)b.style.width=p+'%';if(t)t.textContent=p>=100?'¡Listo!':'Cargando autos… '+p+'%';
     if(arranque.hechos>=n)setTimeout(sacarArranque,350)}
   setTimeout(sacarArranque,40000);
-  {const T=['Frená antes de la curva y acelerá a la salida.','En el Desafío del día todos corren con el mismo auto.','En el garaje podés pintar tu auto y ponerle calcos.','El nitro rinde más en las rectas largas.','Entrá con Google y tus autos te siguen a cualquier teléfono.'],t=$('arranque-tip');
+  {const T=['Frená antes de la curva y acelerá a la salida.','En el Desafío del día todos corren con el mismo auto.','En el garaje podés pintar tu auto y ponerle calcos.','El nitro rinde más en las rectas largas.',...(sinGoogle?[]:['Entrá con Google y tus autos te siguen a cualquier teléfono.'])],t=$('arranque-tip');
     if(t){let i=Math.floor(Math.random()*T.length);const v=()=>{t.textContent=T[i++%T.length]};v();const h=setInterval(()=>{if(arranque.fin)clearInterval(h);else v()},3500)}}
   function cargarGLBs(){
     if(!gl||!window.THREE||!THREE.GLTFLoader){sacarArranque();return}
