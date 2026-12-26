@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icono/apple-touch-icon.png">
 <script>if('serviceWorker' in navigator&&(location.hostname.endsWith('github.io')||location.hostname==='localhost'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="room.js?v=my3s2ouh"></script>
+<script src="room.js?v=my3s6xwo"></script>
 </head>
 <body>
 <title>TRAX</title>
@@ -2101,16 +2101,15 @@ if(typeof module!=='undefined')module.exports=Sim;
     }
     if(pref.prueba)pref.rep=Math.max(pref.rep,NIVELES[NIVELES.length-1]);
   }
-  // Una sola vez por partida: todos los autos vuelven de fábrica (mejoras, piezas, pintura, calcos y ajustes).
-  // Queda copia en pref.antesCero2. Plata ganada y nivel no se tocan; lo pagado de verdad se devuelve
-  if(pref.economia!==2){
-    if(Object.keys(pref.garaje).length||pref.mejoras){
-      pref.antesCero2=JSON.stringify({garaje:pref.garaje,mejoras:pref.mejoras});pref.garaje={};
-      let dev=0;for(const m of Array.isArray(pref.movs)?pref.movs:[]){if(m&&m[0]==='Devolución de compras')break;if(m&&m[1]<0)dev-=m[1]}
-      if(dev>0){pref.plata+=dev;mov('Devolución de compras',dev)}
-      setTimeout(()=>toast('Empezó la economía: autos de fábrica para todos'),3500);
+  // Una sola vez por partida, al arrancar la economía: autos de fábrica, plata y nivel en cero para todos.
+  // Queda copia en pref.antesCero3. Récords, podios y opciones no se tocan
+  if(pref.economia!==3){
+    if(Object.keys(pref.garaje).length||pref.mejoras||pref.plata>0||pref.rep>0){
+      pref.antesCero3=JSON.stringify({plata:pref.plata,rep:pref.rep,movs:pref.movs,garaje:pref.garaje,mejoras:pref.mejoras});
+      pref.garaje={};pref.plata=0;pref.rep=0;pref.movs=[];
+      setTimeout(()=>toast('Empezó la economía: todos arrancan de cero'),3500);
     }
-    delete pref.mejoras;pref.economia=2;guardar(pref);
+    delete pref.mejoras;pref.economia=3;guardar(pref);
   }
   // Todos los autos son gratis y están disponibles desde el principio
   pref.autos=MODELOS.map((m,i)=>i);
