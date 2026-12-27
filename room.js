@@ -61,7 +61,14 @@
       c.visto=Date.now();
       if(Array.isArray(d.v))enlaces.set(d.i,new Set(d.v));
       if(d.n<=(ultimo.get(d.i)||0))return;
-      ultimo.set(d.i,d.n);vio.set(d.i,Date.now());
+      ultimo.set(d.i,d.n);
+      // Aviso de salida: se va de la lista al instante, sin esperar a que caduque
+      if(d.x){
+        vio.delete(d.i);enlaces.delete(d.i);
+        const p=peers.get(d.i);if(p){peers.delete(d.i);avisar({left:[p]})}
+        return;
+      }
+      vio.set(d.i,Date.now());
       const nuevo=hacerPeer(d.i,d.p),existia=peers.has(d.i);
       peers.set(d.i,nuevo);
       avisar(existia?{updated:[nuevo]}:{joined:[nuevo]});
@@ -149,7 +156,9 @@
       leave(){
         cerrada=true;clearInterval(ciclo);removeEventListener('pagehide',alSalir);
         mic=null;for(const id of [...salen.keys()])colgar(id);for(const id of [...voces.keys()])callar(id);
-        if(peer)peer.destroy();
+        n++;for(const c of conns.values())if(c.open)try{c.send({i:yo,n,p:{},x:1})}catch{}
+        // Un momento para que el aviso salga antes de cortar
+        const p=peer;if(p)setTimeout(()=>p.destroy(),150);
         oyentes.length=0;return Promise.resolve();
       }
     };
