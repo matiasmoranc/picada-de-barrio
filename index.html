@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icono/apple-touch-icon.png">
 <script>if('serviceWorker' in navigator&&(location.hostname.endsWith('github.io')||location.hostname==='localhost'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="room.js?v=my6j5iem"></script>
+<script src="room.js?v=my6jpqai"></script>
 </head>
 <body>
 <title>TRAX</title>
@@ -722,6 +722,13 @@ html,body{background:#000;touch-action:manipulation}
 #carga-auto[hidden]{display:none}
 #arranque{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:radial-gradient(circle at 50% 38%,#1c2030,#07080c 70%);color:#fbf6ea;transition:opacity .45s;touch-action:none}
 #arranque.listo{opacity:0;pointer-events:none}
+#arranque.toca{cursor:pointer}#arranque.toca .barra,#arranque.toca #arranque-t,#arranque.toca #arranque-tip{display:none}
+#arranque-ya{border:0;border-radius:10px;padding:17px 30px;min-height:60px;background:linear-gradient(#cbef4e,#93bb22);color:#10130a;font:italic 800 clamp(1.5rem,6.4vmin,2rem)/1 var(--display);cursor:pointer;animation:yaLate 1.5s ease-in-out infinite}
+#arranque-ya[hidden],#arranque-ios[hidden]{display:none}
+#arranque-ya:focus-visible{outline:3px solid #fff;outline-offset:4px}
+#arranque #arranque-ios{max-width:min(82vw,360px);text-align:center;line-height:1.4;opacity:.85}
+@keyframes yaLate{50%{transform:scale(1.045);box-shadow:0 0 34px rgba(185,226,60,.45)}}
+@media (prefers-reduced-motion:reduce){#arranque-ya{animation:none}}
 #arranque h1{margin:0;font:900 min(22vw,120px)/1 system-ui,sans-serif;font-style:italic;letter-spacing:.06em;color:#ffd23f;text-shadow:0 4px 0 #b3361b,0 10px 30px rgba(0,0,0,.6)}
 #arranque .barra{width:min(70vw,320px);height:10px;border-radius:6px;background:rgba(255,255,255,.12);overflow:hidden}
 #arranque .barra i{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,#ffd23f,#ff7a1a);transition:width .25s}
@@ -1451,7 +1458,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   <canvas id="lienzo" aria-label="Pista de carreras vista desde arriba"></canvas>
   <canvas id="capa" aria-hidden="true" hidden></canvas>
   <div id="carga-auto" hidden></div>
-  <div id="arranque"><h1>TRAX</h1><div class="barra"><i id="arranque-b"></i></div><p id="arranque-t">Cargando autos…</p><p id="arranque-tip"></p></div>
+  <div id="arranque"><h1>TRAX</h1><div class="barra"><i id="arranque-b"></i></div><p id="arranque-t">Cargando autos…</p><p id="arranque-tip"></p><button type="button" id="arranque-ya" hidden>Tocá para empezar</button><p id="arranque-ios" hidden>En iPhone, para jugar a pantalla completa: tocá <b>Compartir</b> y después <b>Agregar a inicio</b>.</p></div>
   <div id="tactil" hidden>
     <div id="ayuda-volante">Arrastrá el dedo a la izquierda o a la derecha</div>
     <div class="mando" id="volante" hidden><i id="riel"></i><i id="perilla"></i><span>DESLIZÁ</span></div>
@@ -3036,7 +3043,8 @@ if(typeof module!=='undefined')module.exports=Sim;
   function vigilarGiro(){}
   async function pararCelular(){
     if(!esTactil())return;
-    try{if(!document.fullscreenElement&&document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen({navigationUI:'hide'})}catch{}
+    // Algunos navegadores viejos (Samsung, iPad) sólo tienen el nombre con prefijo
+    try{const d=document,e=d.documentElement;if(!d.fullscreenElement&&!d.webkitFullscreenElement){if(e.requestFullscreen)await e.requestFullscreen({navigationUI:'hide'});else if(e.webkitRequestFullscreen)e.webkitRequestFullscreen()}}catch{}
     try{if(screen.orientation&&screen.orientation.unlock)screen.orientation.unlock()}catch{}
   }
 
@@ -6447,7 +6455,14 @@ gl_FragColor=vec4(outgoingLight,diffuseColor.a);`)};
   function glbDe(v){const f=MODELOS[v]&&MODELOS[v].forma;if(!f||!f.glb||!gl)return null;const A=GLBS[f.glb];return A&&A.listo?A.K:null}
   // Pantalla de arranque: muestra cuántos autos van y se va cuando están todos (con tope de tiempo por si la red falla)
   const arranque={hechos:0,fin:false};
-  function sacarArranque(){if(arranque.fin)return;arranque.fin=true;const a=$('arranque');if(!a)return;a.classList.add('listo');setTimeout(()=>a.remove(),500)}
+  function sacarArranque(){if(arranque.fin)return;arranque.fin=true;const a=$('arranque');if(!a)return;
+    // Ya cargó: el toque en cualquier lado da permiso para la pantalla completa y el sonido
+    const app=navigator.standalone||matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches,ya=$('arranque-ya');
+    if(!esTactil())ya.textContent='Hacé clic para empezar';ya.hidden=false;a.classList.add('toca');
+    $('arranque-ios').hidden=!!app||!/iPhone|iPod/.test(navigator.userAgent);
+    const sigue=()=>{if(!a.classList.contains('toca')||a.classList.contains('listo'))return;removeEventListener('keydown',tecla,true);a.classList.add('listo');pararCelular();try{despertarAudio()}catch(e){console.warn(e)}setTimeout(()=>a.remove(),500)};
+    const tecla=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();sigue()}};
+    a.addEventListener('click',sigue);addEventListener('keydown',tecla,true)}
   function avanceArranque(){const n=Object.keys(GLBS).length;arranque.hechos++;
     const b=$('arranque-b'),t=$('arranque-t'),p=Math.round(arranque.hechos/n*100);if(b)b.style.width=p+'%';if(t)t.textContent=p>=100?'¡Listo!':'Cargando autos… '+p+'%';
     if(arranque.hechos>=n)setTimeout(sacarArranque,350)}
