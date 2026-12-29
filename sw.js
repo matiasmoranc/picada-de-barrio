@@ -1,6 +1,6 @@
 // TRAX: funciona sin conexión. La página y room.js se piden primero a la red (así llegan las actualizaciones);
 // los autos, íconos y librerías se sirven del caché y se renuevan por detrás.
-const CACHE='trax-v1',MAPA='trax-mapa-1'; // el suelo del mundo abierto no cambia: se baja una sola vez
+const CACHE='trax-v1',MAPA='trax-mapa-2'; // el suelo del mundo abierto no cambia: se baja una sola vez
 const BASE=['./','./index.html','./manifest.webmanifest','./icono/icono-192.png','./icono/icono-512.png'];
 const CDN=/^https:\/\/(cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|unpkg\.com)\//;
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(BASE)).then(()=>self.skipWaiting()))});
