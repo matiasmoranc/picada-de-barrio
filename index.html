@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icono/apple-touch-icon.png">
 <script>if('serviceWorker' in navigator&&(location.hostname.endsWith('github.io')||location.hostname==='localhost'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="room.js?v=my7wknqx"></script>
+<script src="room.js?v=my7xzvl1"></script>
 </head>
 <body>
 <title>TRAX</title>
@@ -1804,13 +1804,17 @@ const Sim=(()=>{
     {nombre:"Volkswagen Escarabajo",tag:"El de siempre",txt:"El Escarabajo del 68: poco motor, pero indestructible y simpático.",m:820,power:70000,fmax:6000,brake:13500,mu:1.55,forma:{glb:'beetle',tipo:'sedan',pinta:0}}
   ].map(modelo);
   // Velocidad final de cada auto en km/h: de fábrica y con el motor preparado al máximo
-  const VEL={"Porsche 911 Turbo":[215,265],"Toyota Supra MK4":[225,275],"Ford Mustang 1965":[180,235],"Ferrari F40":[265,305],"BMW M3 E46 GTR":[235,280],"Mitsubishi Lancer Evo 6":[210,255],"Subaru Impreza WRX STi":[210,255],"Honda Civic Type R":[190,240],"Volkswagen Golf GTI Mk1":[160,215],"Volkswagen Escarabajo":[120,175],"Volkswagen Golf 7.5":[170,225],"Kart IAME KA100":[120,165],"Peugeot 206":[150,210],"Ford Falcon Sprint":[160,220],"Fiat 128 Super Europa":[120,185],"Volkswagen Golf R":[200,250]};
+  // De fábrica es la punta real de cada modelo; la mejora de motor suma arriba de eso
+  const VEL={"Porsche 911 Turbo":[250,300],"Toyota Supra MK4":[250,300],"Ford Mustang 1965":[190,245],"Ferrari F40":[324,364],"BMW M3 E46 GTR":[295,340],"Mitsubishi Lancer Evo 6":[241,286],"Subaru Impreza WRX STi":[244,289],"Honda Civic Type R":[225,275],"Volkswagen Golf GTI Mk1":[182,237],"Volkswagen Escarabajo":[125,180],"Volkswagen Golf 7.5":[216,271],"Kart IAME KA100":[110,155],"Peugeot 206":[196,256],"Ford Falcon Sprint":[180,240],"Fiat 128 Super Europa":[150,215],"Volkswagen Golf R":[250,300]};
+  // Las de antes de diciembre de 2026: solo para el Desafío de un día que ya había empezado con ellas
+  const VEL_ANTES={"Porsche 911 Turbo":[215,265],"Toyota Supra MK4":[225,275],"Ford Mustang 1965":[180,235],"Ferrari F40":[265,305],"BMW M3 E46 GTR":[235,280],"Mitsubishi Lancer Evo 6":[210,255],"Subaru Impreza WRX STi":[210,255],"Honda Civic Type R":[190,240],"Volkswagen Golf GTI Mk1":[160,215],"Volkswagen Escarabajo":[120,175],"Volkswagen Golf 7.5":[170,225],"Kart IAME KA100":[120,165],"Peugeot 206":[150,210],"Ford Falcon Sprint":[160,220],"Fiat 128 Super Europa":[120,185],"Volkswagen Golf R":[200,250]};
   // Ajusta potencia y aire para que la punta caiga justo entre esos dos valores según el nivel del motor
-  function puntaPorMotor(m,n){
-    const r=VEL[m.nombre];if(!r)return;
+  function puntaPorMotor(m,n,T=VEL,k=38){
+    const r=T[m.nombre];if(!r)return;
     const v=(r[0]+(r[1]-r[0])*n/3)/3.6;
-    m.power=Math.max(m.power,48*v*v);m.drag=(m.power-30*v*v)/(v*v*v);
+    m.power=Math.max(m.power,k*v*v);m.drag=(m.power-30*v*v)/(v*v*v);
   }
+  const MODELOS_ANTES=MODELOS.map(m=>{m={...m};puntaPorMotor(m,0,VEL_ANTES,48);m.ant=1;return m});
   for(const m of MODELOS)puntaPorMotor(m,0);
   // Tren de cada auto: parte del motor que va adelante, marchas, parte del peso adelante, segundos por cambio,
   // forma de la entrega (a: normal, v: fuerza abajo, h: vive arriba, t: turbo chico, T: turbo grande, k: kart), cilindros, ralentí y corte
@@ -2255,7 +2259,7 @@ const Sim=(()=>{
       else if(f2){
         const w=Math.abs(un),r=Math.max(w/J.b[c.mar-1],c.mar===1?.42:.08);
         if(J.turbo)c.tb+=(clamp(r*2.2,0,1)*inp.gas-c.tb)*(1-Math.exp(-dt/J.turbo));
-        motor=c.cor>0||r>1.02?0:Math.min(P.fmax*(del?.94:1),P.power*(c.mar<J.n||J.n<2?1.13:1)*J.E.f(Math.min(r,1.02))/Math.max(w,J.b[0]*.42*(c.mar===1?1:.5),1)*(J.turbo?1-J.turbo*.75*(1-c.tb):1))*inp.gas;
+        motor=c.cor>0||r>1.02?0:Math.min(P.fmax*(del?.94:1),P.power*(c.mar<J.n||J.n<2?P.ant?1.13:1+.13*clamp((1-w/J.v)*8,0,1):1)*J.E.f(Math.min(r,1.02))/Math.max(w,J.b[0]*.42*(c.mar===1?1:.5),1)*(J.turbo?1-J.turbo*.75*(1-c.tb):1))*inp.gas;
       }
       else motor=Math.min(P.fmax,P.power/Math.max(Math.abs(un),1))*inp.gas;
     }
@@ -2496,8 +2500,8 @@ const Sim=(()=>{
     c.meta+=(meta-c.meta)*(1-Math.exp(-dt*2.4));
     const tx=t.x[look]+t.nx[look]*c.meta-c.x,ty=t.y[look]+t.ny[look]*c.meta-c.y;
     const err=wrap(Math.atan2(ty,tx)-c.a);
-    let vmax=95;
-    for(let k=0,fin=Math.round(300/t.sp);k<fin;k+=k<6?1:3){
+    let vmax=110;
+    for(let k=0,fin=Math.min(N,Math.round(Math.max(300,speed*speed/(15*(c.bf||1)*t.grip)+40)/t.sp));k<fin;k+=k<6?1:3){
       const i=(c.idx+k)%N,lim=Math.sqrt(c.spec.mu*t.grip*G*(.72+.18*(c.ag||0))*(c.cf||1)/Math.max(t.k[i],.001)),dist=k*t.sp;
       vmax=Math.min(vmax,Math.sqrt(lim*lim+2*Math.min(8*(c.bf||1),c.spec.brake/c.spec.m*.56*(c.bf||1))*t.grip*dist));
     }
@@ -2524,7 +2528,7 @@ const Sim=(()=>{
     for(let i=0;i<7;i++)if(typeof s[i]!=='number'||!isFinite(s[i]))return null;
     return {x:clamp(s[0],-400,400),y:clamp(s[1],-400,400),a:s[2],vx:clamp(s[3],-80,80),vy:clamp(s[4],-80,80),w:clamp(s[5],-30,30),steer:clamp(s[6],-1,1),rt};
   }
-  return {caja,TREN,altPuente,suelo,altoPer,pendiente:c=>{pendiente(c);return [peX,peY]},get ALTO_P(){return ALTO_P},perfilP,relPiso,FIS,clima,mojar,mojadoEn,altDe,relieve,clamp,wrap,CAR,MODELOS,NOMBRES_VIEJOS,puntaPorMotor,get HALF(){return HALF},VERGE,get WALL(){return WALL},TRACKS,setTrack,outline,track,newCar,place,gridSpot,step,impulseAt,botInput,progress,progressValue,snapshot,readSnapshot,setTrafico,locate:(x,y,h)=>{locate(x,y,h);return {i:locI,d:locD}}};
+  return {caja,TREN,altPuente,suelo,altoPer,pendiente:c=>{pendiente(c);return [peX,peY]},get ALTO_P(){return ALTO_P},perfilP,relPiso,FIS,clima,mojar,mojadoEn,altDe,relieve,clamp,wrap,CAR,MODELOS,MODELOS_ANTES,NOMBRES_VIEJOS,puntaPorMotor,get HALF(){return HALF},VERGE,get WALL(){return WALL},TRACKS,setTrack,outline,track,newCar,place,gridSpot,step,impulseAt,botInput,progress,progressValue,snapshot,readSnapshot,setTrafico,locate:(x,y,h)=>{locate(x,y,h);return {i:locI,d:locD}}};
 })();
 /*SIM-END*/
 if(typeof module!=='undefined')module.exports=Sim;
@@ -4158,7 +4162,7 @@ if(typeof module!=='undefined')module.exports=Sim;
   function autoDiario(v){
     if(!me)return;
     const pz={};for(const g in PIEZAS)pz[g]=0;Object.assign(pz,{calcos:[],vc:7,lc:7,alt:0,altT:0,cam:0,rod:0,anc:0});
-    me.v=v;me.color=MODELOS[v].forma.pinta??color;me.spec={...MODELOS[v]};
+    me.v=v;me.color=MODELOS[v].forma.pinta??color;me.spec=autoFabrica(v);
     me.pz=pz;me.pzk=JSON.stringify(pz);me.pzRed=CAMPOS_PZ.map(k=>pz[k]||0);me.calcosRed=[];
     pintarControl();
   }
@@ -4177,7 +4181,7 @@ if(typeof module!=='undefined')module.exports=Sim;
     mostrarJuego(true);
     const d=datoDiario();
     // Las medallas se miden con el mejor bot manejando este mismo auto
-    if(!d.oro||!casaF||casaF.f!==hoyUTC()){const b=Sim.newCar({kind:'bot',v:q.v,spec:{...MODELOS[q.v]},skill:1.02,torpe:.12,ag:1.6,nivel:0,lane:0});manejoBot(b,0);simDiario=[simVuelta(b,antesDeLinea())];simDiario[0].graba=[]}
+    if(!d.oro||!casaF||casaF.f!==hoyUTC()){const b=Sim.newCar({kind:'bot',v:q.v,spec:autoFabrica(q.v),skill:1.02,torpe:.12,ag:1.6,nivel:0,lane:0});manejoBot(b,0);simDiario=[simVuelta(b,antesDeLinea())];simDiario[0].graba=[]}
     conFantD=false;esperarD();
   }
   // Largada del Desafío: el auto espera parado en la grilla, se toca Empezar y salen las luces.
@@ -4843,6 +4847,8 @@ if(typeof module!=='undefined')module.exports=Sim;
   }
   // El Desafío del día cambia de física recién al empezar un día nuevo: en un mismo día todos corren con la misma
   const FIS_DIARIO='2026-12-28',fisDe=()=>evento&&evento.tipo==='diario'&&hoyUTC()<FIS_DIARIO?(hoyUTC()<'2026-12-28'?0:2):3;
+  // Lo mismo con la velocidad final de los autos
+  const VEL_DIARIO='2026-12-29',autoFabrica=v=>({...(hoyUTC()<VEL_DIARIO?Sim.MODELOS_ANTES:MODELOS)[v]});
   const LARGO_R={'Melbourne':5278,'Shanghái':5451,'Suzuka':5807,'Sakhir':5412,'Yeda':6174,'Miami':5412,'Montreal':4361,'Mónaco':3337,'Barcelona':4657,'Spielberg':4326,'Silverstone':5891,'Spa':7004,'Budapest':4381,'Zandvoort':4259,'Monza':5793,'Madrid':5416,'Bakú':6003,'Singapur':4927,'Austin':5513,'Ciudad de México':4304,'Interlagos':4309,'Las Vegas':6201,'Lusail':5419,'Yas Marina':5281};
   const escR={},escalaReal=i=>{const L=LARGO_R[TRACKS[i].name];return !L?1:escR[i]||(escR[i]=L/Sim.outline(i).length)};
   let sinReal=false;const esReal1=()=>!!(evento&&evento.real&&modo!=='online');
@@ -9640,7 +9646,7 @@ gl_FragColor=vec4(co,clamp(max(m*mix(.78,.88,uLi.z),ve),0.,.93));}`}));sm.render
       const mg=mat(es3==='clasico'?'#4a3224':'#5b5e64',{g:'cuero',e:42,k:.5,r:.72,c2:acento(chapa),def:{MANO:''}}),mb=mat('#34363b',{g:'tela',e:15,k:.95,r:.96,c2:'#c9ccd1',def:{MANGA:'',PORUV:''}}),br=[];
       for(const e of [-1,1]){const h=new THREE.Mesh(manoGeo(),mg);h.matrixAutoUpdate=false;dent.add(h);const mm=new THREE.Mesh(mangaGeo(),mb);dent.add(mm);br.push({e,h,g:mm.geometry,fi:e>0?.17:PI-.17,f:0,X:V(),Y:V(),Z:V(),G:V(),W:V(),D:V(),C:V(),S:V(xe-.03,ye-(ab?.24:.235),ze+e*.195),pol:V(-.10,-1,e*(ab?.75:.42))})}
       // ---- Cuadro de instrumentos ----
-      const gr=new THREE.Group(),tp=Math.ceil(J.tope*1.04/1000)*1000,vm=Math.cbrt(c.spec.power/c.spec.drag)*3.6>225?320:240;let dig=null;
+      const gr=new THREE.Group(),tp=Math.ceil(J.tope*1.04/1000)*1000,vm=J.v*3.6>305?400:J.v*3.6>205?320:240;let dig=null;
       if(!ab){gr.position.set(xf-.004,yd-.004,ze);gr.rotation.z=-.20;gr.updateMatrix();dent.add(gr);const an=.300,al=.1406,F=gr.matrix.clone(),px=an/1024,tx=dibRelojes(ES.L,{tp,ro:J.tope*.93,vm},ES.re||CL);tx.anisotropy=8;P(plano(al,an),mat('#ffffff',{g:'nada',k:0,r:.75,em:.34,def:{MAPA:''},map:tx},1),F.clone());
         P(cajaR(.09,al+.03,an+.045,.022),mN,F.clone().multiply(T(.052,-.004,0)));
         // Visera con espesor
