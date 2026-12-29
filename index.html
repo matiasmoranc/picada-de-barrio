@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icono/apple-touch-icon.png">
 <script>if('serviceWorker' in navigator&&(location.hostname.endsWith('github.io')||location.hostname==='localhost'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="room.js?v=my7ztj52"></script>
+<script src="room.js?v=my816fkf"></script>
 </head>
 <body>
 <title>TRAX</title>
@@ -485,6 +485,10 @@ html,body{background:#000;touch-action:manipulation}
 .opcion input::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .15s}
 .opcion input:checked{background:var(--oro)}.opcion input:checked::after{transform:translateX(20px)}
 #tipo-control{background:#0e0f14;border-radius:10px;padding:3px;gap:3px}
+.segmento{display:flex;gap:3px;background:#0e0f14;border-radius:10px;padding:3px}
+.segmento button,#menu .segmento button{flex:1 1 0;min-width:0;min-height:46px;padding:6px 2px;background:none;color:#fff;border:0;border-radius:8px;font-weight:700;font-size:.95rem}
+.segmento button[aria-pressed="true"],#menu .segmento button[aria-pressed="true"]{background:var(--oro);color:#14151a}
+#op-graf p{margin:0;line-height:1.25}#op-graf .chica{color:var(--suave);font-size:.92rem}
 #tipo-control button,#menu #tipo-control button{background:none;color:#fff;border:0;border-radius:8px}
 #tipo-control button[aria-pressed="true"],#menu #tipo-control button[aria-pressed="true"]{background:var(--oro);color:#14151a}
 #menu #ajustar,#menu #sonido2{background:#2e343d;color:#fff;border-radius:10px;min-height:44px;width:100%}
@@ -1740,8 +1744,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
         <label class="opcion"><span>Música en los menús<small>Suena mientras elegís auto o pista. En carrera se apaga.</small></span><input type="checkbox" id="musica"></label>
         <label class="opcion"><span>Cámara fija<small>Solo en 2D: la pista no gira con el auto.</small></span><input type="checkbox" id="cam-fija"></label>
         <label class="opcion" id="op-vibra"><span>Vibración<small>El celular vibra en los pianos, al bloquear las ruedas y en los golpes.</small></span><input type="checkbox" id="vibra"></label>
-        <label class="opcion"><span>Gráficos livianos<small>Menos detalle, más fluido. Sin esto se ajusta solo.</small></span><input type="checkbox" id="liviano"></label>
       </div>
+      <div class="grupo-op" id="op-graf"><h3>Gráficos</h3><div id="graficos" class="segmento" role="group" aria-label="Nivel de gráficos"></div><p id="graficos-t"></p><p class="chica">Si el juego va trabado o el celular calienta, bajá un nivel.</p></div>
       <div class="grupo-op"><h3>Sonido</h3><button type="button" id="sonido2" class="boton-p"></button></div>
       <div class="grupo-op" id="op-cuenta" hidden><h3>Tu partida</h3><p id="cuenta-t"></p><button type="button" id="cuenta-g" class="boton-p">Entrar con Google</button></div>
       <div class="grupo-op" id="op-datos"><h3>Tus datos</h3><p>Podés leer qué datos guarda el juego y para qué en la <a href="privacidad.html" target="_blank" rel="noopener">política de privacidad</a>.</p><button type="button" id="borrar-cuenta" class="boton-borrar">Borrar mi cuenta y mis datos</button></div>
@@ -2614,7 +2618,20 @@ if(typeof module!=='undefined')module.exports=Sim;
   const leer=()=>{try{return JSON.parse(localStorage.getItem(LS))||{}}catch{return {}}};
   let alGuardar=null;
   const guardar=v=>{if(alGuardar)v._t=Date.now();try{localStorage.setItem(LS,JSON.stringify(v))}catch{}if(alGuardar)alGuardar()};
-  const pref=leer();if(!pref.est2)pref.est2=1;if(!pref.dia1){pref.dia1=1;pref.noche=false;pref.hora='dia'}
+  const pref=leer();
+  // Gráficos: 3 máximos (los de la PC), 2 altos (misma escena, menos resolución), 1 medios y 0 livianos.
+  // Si el navegador se cerró de golpe armando una pista, seguro faltó memoria: la próxima arranca un nivel más abajo
+  const GRAF=(()=>{
+    const lee=k=>{try{return localStorage.getItem(k)}catch{return null}},pon=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}};
+    const n=lee('trax-graf'),tac=navigator.maxTouchPoints>0;let niv=/^[0-3]$/.test(n||'')?+n:pref.liviano?0:3,bajo=false,tm=0,visto=performance.now();
+    if(lee('trax-graf-prueba')&&tac&&niv>0){niv--;pon('trax-graf',niv);bajo=true}pon('trax-graf-prueba',null);
+    const listo=()=>{clearTimeout(tm);pon('trax-graf-prueba',null)};
+    addEventListener('pagehide',listo);document.addEventListener('visibilitychange',()=>{visto=performance.now();if(document.hidden)listo()});
+    return {niv,tac,bajo,elegido:n!=null,menos:niv<2,lento:0,poner(v){pon('trax-graf',v)},
+      armando(){if(!tac||document.hidden)return;pon('trax-graf-prueba','1');clearTimeout(tm);tm=setTimeout(listo,20000)},
+      perdido(){return tac&&niv>0&&!document.hidden&&performance.now()-visto>4000}};
+  })();
+ if(!pref.est2)pref.est2=1;if(!pref.dia1){pref.dia1=1;pref.noche=false;pref.hora='dia'}
   // En la app de iPhone no se ofrece entrar con Google (Apple exigiría también «Iniciar sesión con Apple»)
   const sinGoogle=(()=>{try{if(/TRAXiOS/.test(navigator.userAgent)||new URLSearchParams(location.search).get('app')==='ios')localStorage.setItem('trax-ios','1');return localStorage.getItem('trax-ios')==='1'}catch{return /TRAXiOS/.test(navigator.userAgent)}})();
   // Una sola vez: garaje, mejoras y auto elegido pasan del número viejo al nuevo; los autos que ya no están se olvidan
@@ -2775,7 +2792,7 @@ if(typeof module!=='undefined')module.exports=Sim;
     return true;
   }
   let toastT=0;
-  function toast(t){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{e.hidden=true},1900)}
+  function toast(t,ms=1900){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{e.hidden=true},ms)}
   // La compra más barata que le queda al auto elegido
   function proximaCompra(){
     let m=null;
@@ -3133,7 +3150,12 @@ if(typeof module!=='undefined')module.exports=Sim;
       prueba(){da([30,60,30])}};
   })();
   $('op-vibra').hidden=!VIB.hay;$('vibra').checked=pref.vib!==false;$('vibra').onchange=e=>{pref.vib=e.target.checked;guardar(pref);if(pref.vib)VIB.prueba()};
-  $('liviano').checked=!!pref.liviano;$('liviano').onchange=e=>{pref.liviano=e.target.checked;guardar(pref);cambiarCalidad(pref.liviano?2:0)};
+  const NIV_G=['Livianos','Medios','Altos','Máximos'],TXT_G=['Lo mínimo, para celulares viejos.','Menos árboles y sombras, sin reflejos ni efectos.','Todo el detalle, con un poco menos de definición.','Todo el detalle y en Full HD, igual que en la compu.'];
+  for(let n=3;n>=0;n--){const b=document.createElement('button');b.type='button';b.textContent=NIV_G[n];b.setAttribute('aria-pressed',n===GRAF.niv);b.onclick=()=>{
+    if(n===GRAF.niv)return;if(modo==='online'){toast('Salí de la partida para cambiar los gráficos');return}
+    // El juego vuelve a abrir en Opciones: así se libera la memoria de la calidad anterior
+    GRAF.poner(n);if(pref.liviano){delete pref.liviano;guardar(pref)}for(const x of $('graficos').children)x.setAttribute('aria-pressed',x===b);$('graficos-t').textContent=TXT_G[n];try{sessionStorage.setItem('trax-volver','opciones')}catch{}toast('Cambiando los gráficos…');setTimeout(()=>location.reload(),500)};$('graficos').append(b)}
+  $('graficos-t').textContent=TXT_G[GRAF.niv];
   $('cam-fija').checked=!!pref.camFija;$('cam-fija').onchange=e=>{pref.camFija=e.target.checked;guardar(pref)};
 
   // --- Celular acostado ---
@@ -4553,7 +4575,7 @@ if(typeof module!=='undefined')module.exports=Sim;
     REPE.ev.sort((u,v)=>u.t-v.t);
   }
   function grabarRepe(now){
-    if(!gl||pref.liviano||!race||race.state!=='go'){if(!repe){REPE.f.length=0;REPE.ev.length=0;REPE.par.clear()}return}
+    if(!gl||(GRAF.niv===0)||!race||race.state!=='go'){if(!repe){REPE.f.length=0;REPE.ev.length=0;REPE.par.clear()}return}
     if(now-REPE.ult<50)return;REPE.ult=now;
     REPE.f.push({t:now,c:cars.filter(c=>!c.stale).map(c=>[c,c.x,c.y,c.a,c.vx,c.vy,c.delta||0,(c.brk||c.mano)?1:0,c.nosOn?1:0,c.idx])});
     while(REPE.f.length&&now-REPE.f[0].t>REPE_MS)REPE.f.shift();
@@ -4582,7 +4604,7 @@ if(typeof module!=='undefined')module.exports=Sim;
   const autosPorPuesto=()=>racers().map(x=>x.yo?me:cars.find(c=>c!==me&&c.name===x.name)).filter(Boolean);
   const fijaEn=(t,auto,lado)=>{const f=REPE.f.find(z=>z.t>=t),e=f&&f.c.find(z=>z[0]===auto);return e?camaraAl({x:e[1],y:e[2],idx:e[9]},lado):null};
   function programarRepe(now){
-    if(!gl||pref.liviano||repe||!me||sinMovimiento())return;
+    if(!gl||(GRAF.niv===0)||repe||!me||sinMovimiento())return;
     const hasta=now+650,ini=REPE.f.length?REPE.f[0].t:now-6000,cl=p=>({...p,a:Math.max(p.a,ini),b:Math.min(p.b,hasta)});
     const orden=autosPorPuesto(),ganador=orden[0]||me;
     const ev=REPE.ev.filter(e=>e.t<=now&&e.t>=ini+1500);
@@ -4713,7 +4735,7 @@ if(typeof module!=='undefined')module.exports=Sim;
   let podioPend=null;
   function siguePodio(){if(podioPend){const l=podioPend;podioPend=null;if(!abrirPodio(l))$('final').hidden=!entered}}
   function abrirPodio(lista){
-    if(!gl||pref.liviano)return false;
+    if(!gl||(GRAF.niv===0))return false;
     const top=lista.filter(x=>x.fin!=null).slice(0,3).map(x=>({x,c:x.yo?me:cars.find(c=>c!==me&&c.name===x.name)})).filter(o=>o.c);
     if(!top.length)return false;
     const esc=new THREE.Scene();esc.background=new THREE.Color('#151821');esc.fog=new THREE.Fog('#151821',26,60);
@@ -5224,6 +5246,7 @@ if(typeof module!=='undefined')module.exports=Sim;
   function tab(p){historia=[];mostrar(p)}
   function atras(){mostrar(historia.pop()||'titulo')}
   function alMenu(p='correr'){
+    if(GRAF.lento===1){GRAF.lento=2;setTimeout(()=>toast('¿Va trabado? En Opciones podés bajar los gráficos',4500),700)}
     cortarD();cerrarClasif();podioPend=null;if(repe)terminarRepe();if(podio)terminarPodio();$('final').hidden=true;
     if(evento&&evento.tipo==='diario'){simDiario=null;aplicarAuto()}
     modo='menu';evento=null;vueltas=LAPS;race=null;
@@ -6733,6 +6756,11 @@ gl_FragColor=vec4(outgoingLight,alF);`)};
   function sacarArranque(){if(arranque.fin)return;arranque.fin=true;const a=$('arranque');if(!a)return;
     // Ya cargó: el toque en cualquier lado da permiso para la pantalla completa y el sonido
     const app=navigator.standalone||matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches,ya=$('arranque-ya');
+    let vuelve='';try{vuelve=sessionStorage.getItem('trax-volver')||'';sessionStorage.removeItem('trax-volver')}catch{}
+    if(vuelve){
+      addEventListener('pointerup',()=>{pararCelular();try{despertarAudio()}catch(e){console.warn(e)}},{once:true,capture:true});
+      try{subirAlAuto();alMenu('titulo');ir('opciones');$('op-graf').scrollIntoView({block:'center'})}catch(e){console.warn(e)}toast('Gráficos: '+NIV_G[GRAF.niv]);a.remove();return}
+    if(GRAF.bajo)setTimeout(()=>toast('Bajamos los gráficos a '+NIV_G[GRAF.niv]+' para que el juego no se cierre',5000),1500);
     if(!esTactil())ya.textContent='Hacé clic para empezar';ya.hidden=false;a.classList.add('toca');
     $('arranque-ios').hidden=!!app||!/iPhone|iPod/.test(navigator.userAgent);
     // Detrás de la portada ya queda armado el Desafío del día, salvo que hayan entrado por la invitación a una sala
@@ -8211,7 +8239,7 @@ gl_FragColor = vec4( outgoingLight, 1. );`);};
     return g;
   }
   function empezarCine(now,dur){
-    if(!gl||pref.liviano||!pista)return;
+    if(!gl||(GRAF.niv===0)||!pista)return;
     const MU=track.mundo||(REAL&&REAL.activo()?1:0);if(MU&&(!v3||v3.pista!==pista))armar3D();if(MU)for(const m of v3.autos.values())m.g.visible=false;
     const T=pista.T,esc=MU?v3.esc:new THREE.Scene();if(!MU){esc.background=colorHex(T.cielo);esc.fog=new THREE.Fog(colorHex(T.cielo),90,330);
     esc.add(new THREE.HemisphereLight('#ffffff','#7c7f86',T.luz[0]+.1));
@@ -8263,7 +8291,7 @@ gl_FragColor = vec4( outgoingLight, 1. );`);};
   // Todo se genera con código al cargar: no hay imágenes para bajar. En "Gráficos livianos" no se usa.
   const REAL=(()=>{
     if(!gl||!gl.capabilities.isWebGL2)return null;
-    const G=THREE,tactil=navigator.maxTouchPoints>0,V2=G.Vector2,V3=G.Vector3,C3=h=>new G.Color(h);
+    const G=THREE,tactil=GRAF.menos,V2=G.Vector2,V3=G.Vector3,C3=h=>new G.Color(h);
     let fallo=false;const esc0={lejos:520};
     const U={uAC:{value:0},uPR:{value:30},uC2:{value:new V3(1,1,1)},uHa:{value:1},uHu:{value:1},uR:{value:0},uT:{value:0},uSD:{value:new V3(0,1,0)},uSC:{value:C3('#fff')},uCA:{value:C3('#48a')},uCB:{value:C3('#cde')},uCN:{value:C3('#cde')},uNoc:{value:0},uMon:{value:0},uN:{value:null},uSA:{value:null},uSM:{value:new G.Matrix4()},uRef:{value:null},uRefK:{value:0},uShM:{value:null},uShX:{value:new G.Matrix4()},uShK:{value:0},uLl:{value:0},uTL:{value:90},uNub:{value:0},uFa:{value:new G.Vector4(0,0,0,0)},uFd:{value:new G.Vector3(1,0,0)},uRes:{value:new V2(1,1)}};
     // --- Ruido que se repite sin cortes: altura, pendiente en X/Z y grano fino ---
@@ -8677,7 +8705,7 @@ c=mix(c,c*mix(vec3(1.,.985,1.03),vec3(1.05,1.01,.95),smoothstep(.08,.6,l)),no);g
     function armarRT(w,h){
       for(const r of [rt,rtO,rtA,rtB])if(r){if(r.depthTexture)r.depthTexture.dispose();r.dispose()}
       const p={minFilter:G.LinearFilter,magFilter:G.LinearFilter,format:G.RGBAFormat},q=(a,b)=>new G.WebGLRenderTarget(Math.max(8,a|0),Math.max(8,b|0),{...p,depthBuffer:false});
-      rt=new G.WebGLMultisampleRenderTarget(w,h,p);rt.samples=tactil?2:4;rt.depthTexture=new G.DepthTexture(w,h,G.UnsignedIntType);rtO=q(w/2,h/2);rtA=q(w/4,h/4);rtB=q(w/4,h/4);
+      rt=new G.WebGLMultisampleRenderTarget(w,h,p);rt.samples=tactil||GRAF.tac?2:4;rt.depthTexture=new G.DepthTexture(w,h,G.UnsignedIntType);rtO=q(w/2,h/2);rtA=q(w/4,h/4);rtB=q(w/4,h/4);
     }
     function alumbrar(q,c){const f=U.uFa.value;if(c&&c.v==null)c=me;if(!c||!(q.noche||track.lluvia)){f.w=0;return}const L=(medidas(c.v)||{Lg:2.2}).Lg-.2;f.set(c.x+Math.cos(c.a)*L,Sim.altDe(c)+.55,c.y+Math.sin(c.a)*L,q.noche?1:.42);U.uFd.value.set(Math.cos(c.a),0,Math.sin(c.a))}
     function pintar(esc,cam,now,foco,vel=0){
@@ -8773,9 +8801,9 @@ c=mix(c,c*mix(vec3(1.,.985,1.03),vec3(1.05,1.01,.95),smoothstep(.08,.6,l)),no);g
     // La placa tarda en preparar cada efecto la primera vez: se hace de a uno en el menú para que la carrera no se trabe
     let tibio=null;
     function calentar(){
-      if(tibio||fallo||pref.liviano)return;tibio={l:[],listos:0};
+      if(tibio||fallo||(GRAF.niv===0))return;tibio={l:[],listos:0};
       const paso=()=>{
-        if(fallo||pref.liviano||calidad>1)return;if(race||cine||repe||document.hidden){setTimeout(paso,900);return}
+        if(fallo||(GRAF.niv===0)||calidad>1)return;if(race||cine||repe||document.hidden){setTimeout(paso,900);return}
         if(!tibio.esc){tibio.esc=new G.Scene();const d=new G.Group(),gu=['uSD','uSC','uCA','uCB','uCN'].map(k=>[k,U[k].value.clone()]),no=U.uNoc.value,le=esc0.lejos,ll0=U.uLl.value,nu0=U.uNub.value;ambiente(tibio.esc,d,CIELOS.pino,1);for(const [k,v] of gu)U[k].value.copy(v);U.uNoc.value=no;U.uLl.value=ll0;U.uNub.value=nu0;esc0.lejos=le;const sol=tibio.esc.children.find(o=>o.isDirectionalLight);sol.shadow.mapSize.set(64,64);tibio.esc.add(d);
           const g=new G.PlaneGeometry(1,1),n=4;for(const [k,m] of [['tipo',4],['color',3],['vaiven',1]])g.setAttribute(k,new G.BufferAttribute(new Float32Array(n*m).fill(1),m));g.setAttribute('nieveI',new G.InstancedBufferAttribute(new Float32Array(1),1));
           const mall=(m,ins,col)=>{const o=ins?new G.InstancedMesh(g,m,1):new G.Mesh(g,m);if(ins){o.setMatrixAt(0,new G.Matrix4());if(col)o.setColorAt(0,new G.Color())}o.frustumCulled=false;o.receiveShadow=true;o.castShadow=true;o.visible=false;tibio.esc.add(o);tibio.l.push(o);return o},vc={vertexColors:true},ds={side:G.DoubleSide},ma=o=>{const m=new G.MeshMatcapMaterial(o),h=new G.Mesh(g,m);pulirAuto(h);return h.material};
@@ -8792,11 +8820,11 @@ c=mix(c,c*mix(vec3(1.,.985,1.03),vec3(1.05,1.01,.95),smoothstep(.08,.6,l)),no);g
         setTimeout(paso,260);
       };setTimeout(paso,1800);
     }
-    const activo=()=>!fallo&&!pref.liviano;
+    const activo=()=>!fallo&&!(GRAF.niv===0);
     return {nuevaMugre,cesped,alaHora,lluvioso,despejar,gente,calentar,get tibio(){return tibio},activo,material,ambiente,CIELOS,sembrado,franjas,pintar,pulirAuto,motas,humo,get fallo(){return fallo},U,get memo(){return [rt&&rt.width,rt&&rt.height]}};
   })();
   let publ3=null;
-  const pintarCuadro=(esc,cam,now,foco,vel)=>{if(publ3&&v3){const X=cam.position.x,Z=cam.position.z,C=navigator.maxTouchPoints>0?24:46,L=calidad>0?190:420;for(const p of publ3){const d=Math.hypot(p.x-X,p.z-Z)-p.r,n=d<C,l=!n&&d<L;p.c[0].visible=p.c[1].visible=n;p.l[0].visible=p.l[1].visible=l}}if(REAL)REAL.pintar(esc,cam,now,foco,vel);else gl.render(esc,cam)};
+  const pintarCuadro=(esc,cam,now,foco,vel)=>{if(publ3&&v3){const X=cam.position.x,Z=cam.position.z,C=GRAF.menos?24:46,L=calidad>0?190:420;for(const p of publ3){const d=Math.hypot(p.x-X,p.z-Z)-p.r,n=d<C,l=!n&&d<L;p.c[0].visible=p.c[1].visible=n;p.l[0].visible=p.l[1].visible=l}}if(REAL)REAL.pintar(esc,cam,now,foco,vel);else gl.render(esc,cam)};
   const {relPiso,ALTO_P,perfilP}=Sim;
   // --- Carrera en 3D: toda la pista armada una vez y la cámara detrás del auto ---
   let v3=null;
@@ -8991,7 +9019,7 @@ c=mix(c,c*mix(vec3(1.,.985,1.03),vec3(1.05,1.01,.95),smoothstep(.08,.6,l)),no);g
     esc.add(new G3.HemisphereLight(c3(X.amb),c3(X.sue),X.ia));
     const sol=new G3.DirectionalLight(c3(X.sol),X.is),cx=(x0+x1)/2,cz=(z0+z1)/2,ra=Math.hypot(x1-x0,z1-z0)/2+30;
     sol.position.set(cx+X.dir[0]*600,X.dir[1]*600,cz+X.dir[2]*600);sol.target.position.set(cx,0,cz);esc.add(sol,sol.target);
-    if(!liv){sol.castShadow=true;Object.assign(sol.shadow.camera,{left:-ra,right:ra,top:ra*.8,bottom:-ra*.8,near:50,far:1200});const m=navigator.maxTouchPoints>0?2048:4096;sol.shadow.mapSize.set(m,m);sol.shadow.bias=-.0012;sol.shadow.normalBias=.5;gl.shadowMap.enabled=true;gl.shadowMap.type=G3.PCFShadowMap;gl.shadowMap.autoUpdate=false;gl.shadowMap.needsUpdate=true}
+    if(!liv){sol.castShadow=true;Object.assign(sol.shadow.camera,{left:-ra,right:ra,top:ra*.8,bottom:-ra*.8,near:50,far:1200});const m=GRAF.menos?2048:4096;sol.shadow.mapSize.set(m,m);sol.shadow.bias=-.0012;sol.shadow.normalBias=.5;gl.shadowMap.enabled=true;gl.shadowMap.type=G3.PCFShadowMap;gl.shadowMap.autoUpdate=false;gl.shadowMap.needsUpdate=true}
     const det=deco.children.filter(o=>o.userData.detalle);
     return {sol,anim(now,c,cm){cielo.position.set(cm.position.x,0,cm.position.z);const ver=calidad<1;if(det.length&&det[0].visible!==ver)for(const d of det)d.visible=ver;
       if(petalos){const p=petalos.p,q=petalos.m.geometry.attributes.position,s=now/1000,L=34;for(let i=0;i<petalos.n;i++){const w=(v,o)=>((v*L-o)%L+L)%L-L/2,x=w(p[i*3]+s*.02+Math.sin(s+i)*.01,cm.position.x),z=w(p[i*3+2]+s*.012,cm.position.z);q.setXYZ(i,cm.position.x+x,cm.position.y-3+((p[i*3+1]*11-s*.9)%11+11)%11,cm.position.z+z)}q.needsUpdate=true}}};
@@ -9019,7 +9047,7 @@ c=mix(c,c*mix(vec3(1.,.985,1.03),vec3(1.05,1.01,.95),smoothstep(.08,.6,l)),no);g
   }
   // Las gotas viven en la placa: caen en una caja alrededor de la cámara, así cuestan casi nada
   function lluvia3D(deco){
-    const tactil=navigator.maxTouchPoints>0,n=tactil?420:950,p=new Float32Array(n*6),e=new Float32Array(n*2);
+    const tactil=GRAF.menos,n=tactil?420:950,p=new Float32Array(n*6),e=new Float32Array(n*2);
     for(let i=0;i<n;i++){const a=[Math.random(),Math.random(),Math.random()];p.set([...a,...a],i*6);e[i*2+1]=1}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('fin',new THREE.BufferAttribute(e,1));
     const un={uT:{value:0},uC:{value:new THREE.Vector3()},uS:{value:0},uA:{value:.34},uV:{value:new THREE.Vector3(.10,0,.05)}},cal='uniform float uT,uS;uniform vec3 uC,uV;';
@@ -9094,7 +9122,7 @@ c=mix(c,c*mix(vec3(1.,.985,1.03),vec3(1.05,1.01,.95),smoothstep(.08,.6,l)),no);g
     'Yas Marina':{ropa:['#f0ece2','#26303a','#c4262c','#1f7a48','#2f6fb3'],band:['#1f7a48','#f1ede2','#c4262c'],techo:'#e9e4d8',buta:'#4a7fae'},
     'Bakú':{ropa:MEZ,band:['#2f8fc4','#c4262c','#2f8f4e'],buta:'#6d8fb0'},Singapur:{ropa:MEZ,band:['#c4262c','#f1ede2'],buta:'#b9503f'}};
   function tribunasF1(l,D){
-    const t=track,N=t.N,TA=navigator.maxTouchPoints>0;
+    const t=track,N=t.N,TA=GRAF.menos;
     const cabe=(x,z,a,e,w,f)=>{for(const u of [-w/2,0,w/2])for(const v of [-.5,f*.48,f*.95+.8]){const px=x+Math.cos(a)*u-Math.sin(a)*v*e,pz=z+Math.sin(a)*u+Math.cos(a)*v*e,L=Sim.locate(px,pz,-1),m=(L.d>0?t.mD:t.mI)[L.i]||0,g=(L.d>0?t.gD:t.gI)[L.i]||0;if(Math.abs(L.d)<Math.max(Sim.HALF+3,m?m+1:0,m?0:Sim.HALF+g+1))return false;if(t.alt&&t.alt[L.i]>.1&&Math.abs(L.d)<Sim.HALF+9)return false}
       const cx=x-Math.sin(a)*f*.48*e,cz=z+Math.cos(a)*f*.48*e;return !l.some(q=>{const qx=q.x-Math.sin(q.a)*q.f*.48*q.e,qz=q.z+Math.cos(q.a)*q.f*.48*q.e,dx=cx-qx,dz=cz-qz,U=Math.abs(dx*Math.cos(q.a)+dz*Math.sin(q.a)),V=Math.abs(dz*Math.cos(q.a)-dx*Math.sin(q.a));return U<(q.w+w)/2-2.2&&V<(q.f+f)*.47})};
     if(t.esc>1)D=D.map(q=>[q[0],q[1],q[2]*1.6,q[3]*1.8,...q.slice(4)]);
@@ -9122,7 +9150,7 @@ c=mix(c,c*mix(vec3(1.,.985,1.03),vec3(1.05,1.01,.95),smoothstep(.08,.6,l)),no);g
     if(t.mundo||t.ruta)return l;
     const cu=[];for(let i=0;i<N;i+=4)cu.push([Math.abs(t.curva[i]),i]);cu.sort((a,b)=>b[0]-a[0]);
     for(const [k,i] of cu){
-      if(l.length>=(navigator.maxTouchPoints>0?4:6)||k<.012)break;if(t.alt&&t.alt[i]>.1)continue;if(t.tunel&&i>t.tunel.a-20&&i<t.tunel.b+20)continue;
+      if(l.length>=(GRAF.menos?4:6)||k<.012)break;if(t.alt&&t.alt[i]>.1)continue;if(t.tunel&&i>t.tunel.a-20&&i<t.tunel.b+20)continue;
       // Afuera de la curva, un poco después del vértice
       const j=(i+Math.round(10/t.sp))%N,e=t.curva[i]>0?-1:1,m=(e>0?t.mD:t.mI)[j]||0,o=Math.max(m+3,Sim.HALF+((e>0?t.gD:t.gI)[j]||0)+4,21),x=t.x[j]+t.nx[j]*e*o,z=t.y[j]+t.ny[j]*e*o,a=Math.atan2(t.ty[j],t.tx[j]),w=24;
       if(l.some(q=>Math.hypot(q.x-x,q.z-z)<90))continue;const ae=e>0?a:a+Math.PI;if(!libre(x,z,ae,w,17))continue;l.push({x,z,a,e,w,techo:0});
@@ -9142,7 +9170,7 @@ c=mix(c,c*mix(vec3(1.,.985,1.03),vec3(1.05,1.01,.95),smoothstep(.08,.6,l)),no);g
     const tx=lienzoTex(1024,768,x=>{[['TRAX','#15171a','#ffd51a'],['CORRÉ ONLINE','#ffd51a','#15171a'],['DESAFÍO DEL DÍA','#f1ede2','#b32a20'],['TRAX','#b32a20','#f1ede2'],['CAMPEONATO','#1d3f66','#f1ede2'],['GARAJE TRAX','#f1ede2','#15171a']].forEach(([n,f,c],i)=>{x.fillStyle=f;x.fillRect(0,i*128,1024,128);x.fillStyle=c;x.font='italic 900 92px "Barlow Condensed",Impact,sans-serif';x.textAlign='center';x.textBaseline='middle';x.save();x.translate(512,i*128+68);x.scale(1.45,1);x.fillText(n,0,0);x.restore();x.fillRect(0,i*128,1024,6);x.fillRect(0,i*128+122,1024,6)})});
     const m=new THREE.Mesh(g,REAL.material('gente',{map:tx,side:THREE.DoubleSide,def:{QUIETO:1}}));m.castShadow=true;m.receiveShadow=true;deco.add(m);
   }
-  function armar3D(){
+  function armar3D(){GRAF.armando();
     if(v3)tirar3D();
     const MU=track.mundo,RE=!!(REAL&&REAL.activo()),nocheM=RE&&MU!=='neon'&&!!pista.T.noche&&TEMAS[track.tema].prop!=='nevado',espejado=[],agua3=!!(MU&&MUNDOS[MU].agua),defP=!RE?null:track.lluvia&&MU!=='neon'?(agua3?{MOJADO:1}:{MOJADO:1,ESPEJO:1}):MU==='neon'||nocheM?(agua3?{MOJADO:1}:{MOJADO:1,ESPEJO:1}):TEMAS[track.tema].prop==='nevado'?{HIELO:1}:{},franjas=RE?q=>REAL.franjas(q,claseDe,defP):MU?franjasLuz:franjasPlanas;let amb3=null,motas3=null;
     const t=track,N=t.N,T=pista.T,esc=new THREE.Scene(),deco=new THREE.Group(),rgb=h=>{const c=colorHex(h);return [c.r,c.g,c.b]};
@@ -9287,7 +9315,7 @@ c=mix(c,c*mix(vec3(1.,.985,1.03),vec3(1.05,1.01,.95),smoothstep(.08,.6,l)),no);g
     const tiras=(n,mat)=>{const g=new THREE.BufferGeometry(),p=new Float32Array(n*6),k=new Float32Array(n*6);g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('color',new THREE.BufferAttribute(k,3));g.setDrawRange(0,0);const l=new THREE.LineSegments(g,mat);l.frustumCulled=false;deco.add(l);return {l,p,k,n}};
     const brillo=tiras(200,new THREE.LineBasicMaterial({vertexColors:true,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));
     const granos=tiras(120,new THREE.LineBasicMaterial({vertexColors:true}));
-    const humo=[];for(let i=0;i<(navigator.maxTouchPoints>0?100:160);i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({transparent:true,depthWrite:false,color:T.prop==='farol'?'#6f747d':'#ffffff'}));s.visible=false;humo.push(s);deco.add(s)}
+    const humo=[];for(let i=0;i<(GRAF.menos?100:160);i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({transparent:true,depthWrite:false,color:T.prop==='farol'?'#6f747d':'#ffffff'}));s.visible=false;humo.push(s);deco.add(s)}
     // Faros para las pistas de noche y la llama del nitro
     const haz=lienzoTex(128,64,x=>{const g=x.createLinearGradient(0,0,128,0);g.addColorStop(0,'rgba(255,240,190,.55)');g.addColorStop(1,'rgba(255,240,190,0)');for(let i=0;i<128;i++){const w=9+i*.18,k=.36*Math.pow(1-i/128,1.5),q=x.createLinearGradient(0,32-w,0,32+w);for(const [u,v] of [[0,0],[.2,.12],[.35,.5],[.5,1],[.65,.5],[.8,.12],[1,0]])q.addColorStop(u,'rgba(255,238,200,'+(k*v).toFixed(3)+')');x.fillStyle=q;x.fillRect(i,32-w,1,2*w)}});
     const hazMat=new THREE.MeshBasicMaterial({map:haz,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false});
@@ -9671,7 +9699,7 @@ gl_FragColor=vec4(co,clamp(max(m*mix(.78,.88,uLi.z),ve),0.,.93));}`}));sm.render
         P(plano(al*.98,an*.99),mat('#ffffff',{g:'nada',k:0,r:.08,def:{CRISTAL:''}}),F.clone().multiply(T(-.0105,0,0,0,0,.10)));
         const cd=document.createElement('canvas');cd.width=128;cd.height=128;const td=new THREE.CanvasTexture(cd),dg=ES.L===DOS?[512,240,.024]:ES.L===CINCO?[512,330,.022]:[512,412,.017],pd=new THREE.Mesh(plano(dg[2],dg[2]),new THREE.MeshBasicMaterial({map:td,transparent:true,fog:false}));pd.position.set(-.0035,(240-dg[1])*px,(dg[0]-512)*px);gr.add(pd);dig={x:cd.getContext('2d'),t:td,v:''}}
       // ---- Espejos con forma ----
-      if(!ab){if(!espR)espR=new THREE.WebGLRenderTarget(navigator.maxTouchPoints>0?384:768,navigator.maxTouchPoints>0?112:224,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter});
+      if(!ab){if(!espR)espR=new THREE.WebGLRenderTarget(GRAF.menos?384:768,GRAF.menos?112:224,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter});
         const esp=(w,h,qq,u0,u1,v0,v1,x,y,z,ry,rz,cas,fo)=>{const gg=new THREE.Group(),te=taller(),ct=sup(w/2,h/2,qq);const G=tapa(ct,[[1,0],[0,0]],56),U=G.attributes.uv,A=G.attributes.position;for(let i=0;i<U.count;i++)U.setXY(i,1-(u0+(u1-u0)*(A.getZ(i)/w+.5)),v0+(v1-v0)*(A.getY(i)/h+.5));const e=new THREE.Mesh(G,new THREE.MeshBasicMaterial({map:espR.texture,color:'#d3d9dc',fog:false,side:THREE.DoubleSide}));e.position.x=-.0012;gg.add(e);te.pon(tapa(ct,[[.99,-.002],[1.0,.0035],[1.035,.0045],[1.06,.001],[1.07,-.008],[1.04,-.018],[.88,-fo*.72],[.55,-fo*.95],[0,-fo]],56),cas);te.cierra(gg);gg.position.set(x,y,z);gg.rotation.set(0,ry,rz);es.push(gg);return gg};
         const ym=H-.150,fm=(ym+.045-yb)/(H-.06-yb),xm=Math.max(xe+.33,mix(xb,xt,fm)-.075);dent.add(esp(.218,.060,3.6,.24,.76,.18,.86,xm,ym,0,-.52,-.12,mN,.026));P(tubo([[xm+.018,ym+.005,0],[xm+.030,ym+.040,0],[Math.min(xm+.060,mix(xb,xt,.96)),H-.075,0]],.0062,8,10),mN);
         const mE=mat(chapa,{g:'nada',k:0,r:.14}),xs=Math.min(xb-.20,xe+.72);g.add(esp(.165,.102,3.2,0,.34,.08,.92,xs,yb+.085,-W-.17,.34,0,mE,.075));g.add(esp(.165,.102,3.2,.66,1,.08,.92,xs,yb+.085,W+.17,-.66,0,mE,.075));for(const e of [-1,1])P(barre(curva([[xs+.03,yb+.045,e*(W+.11)],[xs+.02,yb-.01,e*(W+.03)]],6),()=>[.022,.011,3],V(0,1,0),12),mN);P(piel(gfVid(gf2(xb,yb,xt,H),W)),mat('#ffffff',{g:'nada',k:0,r:.05,def:{CRISTAL:'',PARAB:''}}))}
@@ -9708,7 +9736,7 @@ gl_FragColor=vec4(co,clamp(max(m*mix(.78,.88,uLi.z),ve),0.,.93));}`}));sm.render
   const EJEY=new (window.THREE?THREE.Vector3:Object)(0,1,0),espC=window.THREE?new THREE.PerspectiveCamera(24,3.43,.5,900):null;let espN=0,relF=0;
   // Lo que se ve por los espejos: una sola vista hacia atrás, repartida entre los tres
   function espejos(c){
-    const K=cabN;if(!K||K.ab||touch.mirar||keys.KeyC)return;const cada=calidad>1?6:navigator.maxTouchPoints>0?3:2;if(espN++%cada&&espN>3)return;
+    const K=cabN;if(!K||K.ab||touch.mirar||keys.KeyC)return;const cada=calidad>1?6:GRAF.menos?3:2;if(espN++%cada&&espN>3)return;
     const q=v3,A=q.V;A.set(-.4,K.H-.12,0).applyMatrix4(K.g.matrix);espC.position.copy(A);A.set(-14,K.H-.75,0).applyMatrix4(K.g.matrix);espC.lookAt(A);espC.updateMatrixWorld();const U=q.real&&REAL?REAL.U:null,ac=gl.autoClear;gl.autoClear=true;if(U){U.uR.value=1;U.uRefK.value=0}const sn=gl.shadowMap.needsUpdate;gl.shadowMap.needsUpdate=false;gl.setRenderTarget(espR);gl.render(q.esc,espC);gl.setRenderTarget(null);gl.shadowMap.needsUpdate=sn;if(U)U.uR.value=0;gl.autoClear=ac;
   }
   function camara3D(c,dt){
@@ -9789,11 +9817,17 @@ gl_FragColor=vec4(co,clamp(max(m*mix(.78,.88,uLi.z),ve),0.,.93));}`}));sm.render
     minimapa(x);
   }
   // --- Dibujo desde arriba: la pista son trazos y los autos, figuras simples ---
+  if(gl)tres.addEventListener('webglcontextlost',()=>{if(!GRAF.perdido())return;GRAF.poner(GRAF.niv-1);try{sessionStorage.setItem('trax-volver','opciones')}catch{}location.reload()});
   let W=0,H=0,dpr=1;
-  // Calidad: 0 completa, 1 sin extras y 2 liviana. Si los cuadros tardan, baja sola.
-  let calidad=pref.liviano?2:0,medida=.016,medidaT=0;
+  // Calidad: 0 completa, 1 sin extras y 2 liviana. En la compu, si nadie eligió nivel y los cuadros tardan, baja sola.
+  // En el celular manda lo elegido: si va lento, al volver al menú se avisa que se puede bajar
+  let calidad=[2,1,0,0][GRAF.niv],medida=.016,medidaT=0;
   function cambiarCalidad(n){calidad=n;size()}
   function vigilarFluidez(dt,now){
+    if(GRAF.tac||GRAF.elegido){
+      if(salaVista||tapado||!me||me.frozen||GRAF.lento||!GRAF.niv)return;
+      medida+=(Math.min(dt,.2)-medida)*.02;if(medida<.036)medidaT=now;else if(now-medidaT>5000)GRAF.lento=1;return;
+    }
     if(salaVista||tapado||dt>=.05)return;
     medida+=(dt-medida)*.04;
     if(now<medidaT||calidad>=2)return;
@@ -9801,8 +9835,11 @@ gl_FragColor=vec4(co,clamp(max(m*mix(.78,.88,uLi.z),ve),0.,.93));}`}));sm.render
     if(medida>.0235){cambiarCalidad(calidad+1);medida=.016;medidaT=now+3000}
   }
   function size(){
-    dpr=Math.min(devicePixelRatio||1,navigator.maxTouchPoints>0?[1.6,1.3,1][calidad]:2);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr|0;cv.height=H*dpr|0;
-    if(gl){gl.setPixelRatio(Math.min(dpr,navigator.maxTouchPoints>0?1.6:2));gl.setSize(W,H,false)}
+    W=cv.clientWidth;H=cv.clientHeight;
+    // Máximos en el celular: 1080 líneas del lado corto (Full HD), con tope de puntos para las tabletas
+    const tope=GRAF.tac?GRAF.niv>2?Math.min(Math.max(1080/Math.max(1,Math.min(W,H)),1.6),Math.sqrt(3.2e6/Math.max(1,W*H))):[1,1.3,1.6][GRAF.niv]:[1,1.25,1.5,2][GRAF.niv];
+    dpr=Math.min(devicePixelRatio||1,tope);cv.width=W*dpr|0;cv.height=H*dpr|0;
+    if(gl){gl.setPixelRatio(dpr);gl.setSize(W,H,false)}
   }
   // Ancho de la columna de opciones del Taller cuando la pantalla es ancha
   const ladoGar=()=>Math.round(innerWidth>=900&&innerHeight>=560?clamp(innerWidth*.36,420,540):innerWidth*.5);
@@ -9880,7 +9917,7 @@ gl_FragColor=vec4(co,clamp(max(m*mix(.78,.88,uLi.z),ve),0.,.93));}`}));sm.render
     return {pon,mat,fin(){for(const l of Q.values()){const o=new G.InstancedMesh(u[l.f],l.m,l.i.length);l.i.forEach((m,i)=>o.setMatrixAt(i,m));o.frustumCulled=false;o.castShadow=l.som;o.receiveShadow=l.som;o.userData.quieto=1;deco.add(o)}}};
   }
   function lugares(deco,T){
-    const t=track,N=t.N,G=THREE,TA=navigator.maxTouchPoints>0,nom=TRACKS[trackIdx].name,H=pista.huecos,tr=pista.tribs||[],C=obra(deco),no=T.noche;let sem=trackIdx*131+17;const R=()=>(sem=(sem*16807)%2147483647)/2147483647,el1=a=>a[Math.floor(R()*a.length)];
+    const t=track,N=t.N,G=THREE,TA=GRAF.menos,nom=TRACKS[trackIdx].name,H=pista.huecos,tr=pista.tribs||[],C=obra(deco),no=T.noche;let sem=trackIdx*131+17;const R=()=>(sem=(sem*16807)%2147483647)/2147483647,el1=a=>a[Math.floor(R()*a.length)];
     const y0=(x,z)=>Sim.suelo(x,z),mod=i=>((Math.round(i)%N)+N)%N,lej=distP(),HB=[];
     const sinT=(x,z,r)=>!tr.some(q=>Math.hypot(q.x-x,q.z-z)<r+q.w*.4+5)&&!H.some(h=>Math.hypot(h[0]-x,h[1]-z)<r+h[2]);
     // El mejor lugar libre cerca de un tramo: lejos de toda la pista y en lo más llano
@@ -9968,7 +10005,7 @@ gl_FragColor=vec4(co,clamp(max(m*mix(.78,.88,uLi.z),ve),0.,.93));}`}));sm.render
   let v3Cesped=null,cespC=null;
   function paisajeReal(deco,lista,T){
     lista=lista.filter(a=>!enHueco(a.x,a.y));
-    const t=track,N=t.N,S=REAL.sembrado(),nieve=T.prop==='nevado',tactil=navigator.maxTouchPoints>0,osc=T.noche?.62:1,col=h=>colorHex(h).multiplyScalar(osc);let sem=trackIdx*37+11;const R=()=>(sem=(sem*16807)%2147483647)/2147483647;
+    const t=track,N=t.N,S=REAL.sembrado(),nieve=T.prop==='nevado',tactil=GRAF.menos,osc=T.noche?.62:1,col=h=>colorHex(h).multiplyScalar(osc);let sem=trackIdx*37+11;const R=()=>(sem=(sem*16807)%2147483647)/2147483647;
     const M4=new THREE.Matrix4(),Q=new THREE.Quaternion(),Y=new THREE.Vector3(0,1,0),V=new THREE.Vector3(),E=new THREE.Vector3(),de=k=>lista.filter(a=>a.k===k);
     const pin=['#5a6b46','#4e6340','#46593c','#62704a'],hoj=['#65773f','#566c39','#6d7b45','#777a4b'];
     // Bosque alrededor: en Spa o Monza la pista va entre árboles; en Silverstone es campo abierto con montes sueltos
