@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icono/apple-touch-icon.png">
 <script>if('serviceWorker' in navigator&&(location.hostname.endsWith('github.io')||location.hostname==='localhost'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="room.js?v=my7xzvl1"></script>
+<script src="room.js?v=my7ztj52"></script>
 </head>
 <body>
 <title>TRAX</title>
@@ -1830,9 +1830,9 @@ const Sim=(()=>{
     for(let i=0;i<n;i++)b.push(n<2?z:a*Math.pow(z/a,Math.pow(i/(n-1),.86)));
     return P.cj={p:P.power,d:P.drag,v,b,E,n,tr:T[0],A:CAR.L*(1-T[2]),B:CAR.L*T[2],tc:T[3],turbo:T[4]==='T'?.42:T[4]==='t'?.2:0,ral:T[6],tope:T[7],cil:T[5]};
   }
-  const FIS={v:3};
+  const FIS={v:4};
   let HALF=9,WALL=13.5,ANCHO_P=12.4,ALTO_P=.15;
-  const VERGE=4.5,LEJOS=44;
+  const VERGE=4.5,LEJOS=44,SALIDA=20;
   // Ancho de cada circuito en metros, como el de verdad; las rutas y los trazados inventados usan una medida pareja
   const ANCHOS={Melbourne:13,'Shanghái':14,Suzuka:12,Sakhir:15,Yeda:12.5,Miami:13,Montreal:12,'Mónaco':10.5,Barcelona:13,Spielberg:12.5,Silverstone:14,Spa:13,Budapest:13,Zandvoort:11,Monza:12,Madrid:12.5,'Bakú':12,Singapur:13,Austin:14,'Ciudad de México':13,Interlagos:13,'Las Vegas':13.5,Lusail:13,'Yas Marina':13,'El Óvalo':15,'La Autopista':15,'La Costanera':13,'El Centro':11.5,'El Laberinto':11.5,'La Cornisa':11.5};
   const medio=i=>FIS.v<3||TRACKS[i].ruta?9:(ANCHOS[TRACKS[i].name]||12.5)/2;
@@ -2143,7 +2143,7 @@ const Sim=(()=>{
   function place(c,idx,off){
     const t=track,i=(idx+t.N*2)%t.N;
     c.x=t.x[i]+t.nx[i]*off;c.y=t.y[i]+t.ny[i]*off;c.a=Math.atan2(t.ty[i],t.tx[i]);
-    c.sus=null;c.vx=c.vy=c.w=c.steer=c.delta=c.uf=c.ur=c.lax=c.lay=c.suelto=c.cola=c.betaAnt=0;c.idx=i;c.mar=1;c.cor=c.tb=c.pide=0;
+    c.sus=null;c.vx=c.vy=c.w=c.steer=c.delta=c.uf=c.ur=c.lax=c.lay=c.suelto=c.cola=c.betaAnt=0;c.idx=c.firme=i;c.perdido=0;c.mar=1;c.cor=c.tb=c.pide=0;
   }
   function gridSpot(slot){
     const row=slot>>1,side=slot&1?1:-1;
@@ -2193,6 +2193,7 @@ const Sim=(()=>{
   }
   const frenarEje=(u,d)=>Math.abs(u)<=d?0:u-Math.sign(u)*d;
   function rescatar(c,i,o){place(c,i,o);c.ghost=1.8;c.rescates=(c.rescates||0)+1}
+  const EMPUJE=.25,CURVA=.6;
   function stepCar(c,inp,dt){
     if(c.frozen){c.vx=c.vy=c.w=c.uf=c.ur=c.lax=c.lay=0;c.steer=c.delta=0;c.gas=c.brk=c.mano=0;return}
     const P=c.spec,cs=Math.cos(c.a),sn=Math.sin(c.a),f2=FIS.v>1,J=f2?caja(P):null,AWD=f2?J.tr:P.awd,PA=f2?J.A:P.A,PB=f2?J.B:P.B,del=f2&&AWD>.95;
@@ -2204,31 +2205,40 @@ const Sim=(()=>{
     // Cortar por el pasto hasta otro tramo o irse demasiado lejos te devuelve a la pista
     if(antes>=0&&out>0){
       const g=Math.abs(locI-antes),salto=Math.min(g,track.N-g)*track.sp;
-      if(salto>40||fuera>LEJOS){rescatar(c,salto>40?antes:locI,salto>40?0:clamp(locD,4-HALF,HALF-4));return}
+      if(FIS.v>3){
+        const m=fuera-borde;c.perdido=m>9?(c.perdido||0)+dt:m>3&&speed<2.5?(c.perdido||0)+dt*1.4:0;
+        if(salto>40||m>SALIDA||c.perdido>3.5){const i=c.firme>=0?c.firme:antes;c.perdido=0;rescatar(c,i,0);c.vx=Math.cos(c.a)*8;c.vy=Math.sin(c.a)*8;c.uf=c.ur=8;return}
+      }else if(salto>40||fuera>LEJOS){rescatar(c,salto>40?antes:locI,salto>40?0:clamp(locD,4-HALF,HALF-4));return}
     }
+    if(out===0){c.firme=locI;c.perdido=0}
     c.idx=locI;c.off=locD;c.grass=out;c.piano=fuera>HALF-.3&&fuera<=borde?1:0;
     const grava=out*(fuera<HALF+(der?track.gD:track.gI)[locI]?1:0);
     const hm=track.lluvia?mojadoEn(locD-track.linea[locI]):0,ag=track.lluvia?track.g0*(1-.24*hm):track.grip,tz=.35+.65*track.hum;let agua=0;if(track.charcos&&track.hum>.12)for(const q of track.charcos){const dx=c.x-q.x,dy=c.y-q.y;if(dx*dx+dy*dy>90)continue;const u=(dx*q.tx+dy*q.ty)/q.ax,v=(-dx*q.ty+dy*q.tx)/q.an;agua=Math.max(agua,clamp((1.15-Math.hypot(u,v)/tz)*4,0,1)*Math.min(1,track.hum*2))}
     c.agua=agua;
-    const mu=P.mu*ag*(1-out*.5)*(1-c.piano*(track.lluvia?.05+.17*hm:.05))*(1-agua*.38*clamp((speed-9)/14,0,1)),mano=inp.mano>0;
+    const f4=FIS.v>3,lento=f4?clamp((24-speed)/12,0,1):0;
+    const mu=P.mu*(1+.18*lento)*ag*(1-out*.5)*(1-c.piano*(track.lluvia?.05+.17*hm:.05))*(1-agua*.38*clamp((speed-9)/14,0,1)),mano=inp.mano>0;
     // Cola suelta: después del freno de mano la goma de atrás resbala de forma pareja y recupera de a poco,
     // así el derrape se sostiene con el acelerador y la salida no da un latigazo
     const beta=speed>4?Math.abs(Math.atan2(vr,Math.abs(vf))):0;
-    c.suelto=mano?P.tiempoSuelto:beta>.16?Math.max(c.suelto,.35):Math.max(0,c.suelto-dt);
+    // Doblando cerrado y despacio el auto va cruzado por geometría: derrapa solo si resbala el eje de atrás
+    const derr=f4&&speed>4&&!(c.cola>.25&&speed>6)?Math.min(beta,Math.abs(Math.atan2(vr-PB*c.w,Math.abs(vf)))):beta;
+    c.suelto=mano?P.tiempoSuelto:derr>.16?Math.max(c.suelto,.35):Math.max(0,c.suelto-dt);
     const giroMismo=Math.abs(inp.steer)>.25&&inp.steer*c.w>.25;
     if(!del&&!mano&&inp.gas>0&&speed<11.1&&speed>.6&&vf>-1&&giroMismo&&(c.suelto>0||c.trompo>0))c.trompo=.35;
     else c.trompo=Math.max(0,(c.trompo||0)-dt*(inp.gas>0?1:3));
     if(c.trompo>0)c.suelto=Math.max(c.suelto,.35);
-    const cola=c.trompo>0?1:c.suelto>0&&vf>2?clamp(beta/.3,0,1):0;
+    const cola=c.trompo>0?1:c.suelto>0&&vf>2?clamp(derr/.3,0,1):0;
     c.cola+=(cola-c.cola)*(1-Math.exp(-dt*(cola>c.cola?14:5)));
     const muT=mu*P.rear*(f2?1+Math.max(0,PA/P.L-.5)*.55:1)*(1-c.cola*P.aflojar);
     const rate=Math.abs(inp.steer)>Math.abs(c.steer)?5.5:9;
     c.steer+=clamp(inp.steer-c.steer,-rate*dt,rate*dt);
     // El giro baja con la velocidad para quedar cerca del pico de agarre. Al irse de cola,
     // la dirección busca sola el sentido de marcha, como pasa con el avance de un auto real.
-    const lim=clamp(.1+P.L*mu*G/Math.max(speed*speed,1),.1,.6);
+    // Despacio y acelerando deja agarre para empujar: el auto sale de la curva abriéndose, no clavado en el mismo círculo
+    c.gs=(c.gs||0)+((inp.gas>0&&!mano?inp.gas:0)-(c.gs||0))*(1-Math.exp(-dt*6));const suelta=f4?c.gs*(1-c.cola)*clamp((19-speed)/6,0,1):0;
+    const lim=clamp(.1+P.L*mu*G*(f4?1-.12*lento-.42*suelta:1)/Math.max(speed*speed,1),.1,f4?.64-.18*suelta:.6);
     const bf=Math.atan2(vr+PA*c.w,Math.max(Math.abs(vf),3));
-    const avance=vf>2?P.avance*clamp((Math.abs(bf)-.06)/.14,0,1):0;
+    const avance=vf>2?P.avance*clamp((Math.abs(f4&&!(c.cola>.25&&speed>6)?Math.atan2(vr-PB*c.w,Math.max(Math.abs(vf),3)):bf)-.06)/.14,0,1):0;
     const delta=clamp(c.steer*lim*Math.min(1,Math.abs(vf)/3)+bf*avance,-DMAX,DMAX);
     const cd=Math.cos(delta),sd=Math.sin(delta);
     // Peso de cada rueda con la transferencia de la aceleración, el frenado y la curva
@@ -2263,6 +2273,7 @@ const Sim=(()=>{
       }
       else motor=Math.min(P.fmax,P.power/Math.max(Math.abs(un),1))*inp.gas;
     }
+    if(f4&&motor>0&&vf>0)motor+=EMPUJE*Math.max(0,motor-P.drag*vf*vf-30*vf);
     if(inp.brake>0){
       if(vf>.5)freno=P.brake*inp.brake;
       else if(vf>-9)motor=-P.rev*inp.brake;
@@ -2287,7 +2298,7 @@ const Sim=(()=>{
       if(!(c.trompo>0)){
         if(f2&&AWD>0){
           // Adelante el control mira cuánto está doblando esa goma: acelerando a fondo en la curva el auto se abre de trompa
-          const vl=Math.abs(RVY[0]+RVY[1])/2/Math.max(speed,8),tf=Math.sqrt(Math.max(.0036,.0361-vl*vl));uf=Math.min(uf,Math.max(vf,0)*(1+tf)+Math.max(3,speed)*tf*.3);
+          const vl=Math.abs(RVY[0]+RVY[1])/2/Math.max(speed,8),tf=Math.sqrt(Math.max(.0036,.0361-vl*vl));uf=Math.min(uf,Math.max(vf,f4?(RVX[0]+RVX[1])/2:0,0)*(1+tf)+Math.max(3,speed)*tf*.3);
         }else if(AWD>0)uf=Math.min(uf,top);
         ur=Math.min(ur,top)}
       // En el cerito las gomas de atrás patinan a fondo: humo, corte y la cola que sigue empujando
@@ -2304,12 +2315,12 @@ const Sim=(()=>{
     }
     if(mano)ur=frenarEje(ur,dt*P.m*G*2.5/Mr);
     if(!(freno>0))c.absOn=0;c.uf=uf;c.ur=ur;let qd=0,qt=0;
-    let Fxb=0,Fyb=0,T=0;
+    let Fxb=0,Fyb=0,T=0,arr=0;
     for(let j=0;j<4;j++){
       const tras=j>1,rx=tras?-PB:PA,ry=(j&1?1:-1)*tr;
       contacto(j,tras?ur:uf,tras?muT:mu,P.slide);if(tras)qt+=gq/2;else qd+=gq/2;
       const fx=tras?gx:gx*cd-gy*sd,fy=tras?gy:gx*sd+gy*cd;
-      Fxb+=fx;Fyb+=fy;T+=rx*fy-ry*fx;
+      Fxb+=fx;Fyb+=fy;T+=rx*fy-ry*fx;if(!tras)arr+=gy*sd;
     }
     if(speed>3){const k=1-Math.exp(-dt*14);c.gd+=(qd/PICO-c.gd)*k;c.gt+=(qt/PICO-c.gt)*k}else c.gd=c.gt=0;
     // Nitro: empuja fuerte mientras dura la carga, y derrapar la recupera más rápido
@@ -2321,6 +2332,7 @@ const Sim=(()=>{
       const e=P.m*P.mu*6.33*P.empuje*(del?.45:1)*c.cola*track.grip*(1-out)/speed;
       Fxb+=e*vf;Fyb+=e*vr;
     }
+    if(f4&&inp.gas>0&&vf>2&&!(freno>0)&&!mano)Fxb+=CURVA*inp.gas*(1-out)*(1-c.cola)*Math.max(0,arr-Fyb*vr/Math.max(speed,4));
     // Rebufo: pegado atrás de otro el aire frena menos y te chupa
     const reb=fis?c.reb||0:0;if(reb>.05&&inp.gas>0&&vf>12)Fxb+=P.m*.9*reb;
     Fxb-=vf*(30+out*320+grava*760+agua*150)+P.drag*(1-.42*reb)*vf*Math.abs(vf);
@@ -2526,7 +2538,7 @@ const Sim=(()=>{
   function readSnapshot(s,rt){
     if(!Array.isArray(s)||s.length<7)return null;
     for(let i=0;i<7;i++)if(typeof s[i]!=='number'||!isFinite(s[i]))return null;
-    return {x:clamp(s[0],-400,400),y:clamp(s[1],-400,400),a:s[2],vx:clamp(s[3],-80,80),vy:clamp(s[4],-80,80),w:clamp(s[5],-30,30),steer:clamp(s[6],-1,1),rt};
+    return {x:clamp(s[0],-400,400),y:clamp(s[1],-400,400),a:s[2],vx:clamp(s[3],-120,120),vy:clamp(s[4],-120,120),w:clamp(s[5],-30,30),steer:clamp(s[6],-1,1),rt};
   }
   return {caja,TREN,altPuente,suelo,altoPer,pendiente:c=>{pendiente(c);return [peX,peY]},get ALTO_P(){return ALTO_P},perfilP,relPiso,FIS,clima,mojar,mojadoEn,altDe,relieve,clamp,wrap,CAR,MODELOS,MODELOS_ANTES,NOMBRES_VIEJOS,puntaPorMotor,get HALF(){return HALF},VERGE,get WALL(){return WALL},TRACKS,setTrack,outline,track,newCar,place,gridSpot,step,impulseAt,botInput,progress,progressValue,snapshot,readSnapshot,setTrafico,locate:(x,y,h)=>{locate(x,y,h);return {i:locI,d:locD}}};
 })();
@@ -4137,8 +4149,10 @@ if(typeof module!=='undefined')module.exports=Sim;
   const CAMBIO_D=12*36e5,diaReal=()=>new Date(Date.now()-CAMBIO_D).toISOString().slice(0,10);
   const hoyUTC=()=>evento&&evento.tipo==='diario'&&evento.f||diaReal();
   const finDia=f=>Date.parse(f+'T00:00:00Z')+864e5+CAMBIO_D;
+  // Días cuyo desafío se rehízo: qué edición vale y en qué documento van sus tiempos (los de la primera quedan guardados)
+  const EDI_DIA={'2026-12-28':4},ediDia=f=>EDI_DIA[f]|0,claveDia=f=>ediDia(f)?f.slice(0,5)+'00'+f.slice(7):f;
   function desafioDe(f){
-    let h=2166136261;for(const ch of 'trax'+f){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)>>>0}
+    let h=2166136261;for(const ch of 'trax'+f+(ediDia(f)?'#'+ediDia(f):'')){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)>>>0}
     const mezcla=()=>{h^=h>>>15;h=Math.imul(h,2246822519)>>>0;h^=h>>>13;return h>>>0};
     const ps=TRACKS.map((t,i)=>i).filter(i=>!TRACKS[i].ruta&&!TRACKS[i].mundo),p=ps[mezcla()%ps.length];
     const v=mezcla()%MODELOS.length,noche=false;
@@ -4147,7 +4161,7 @@ if(typeof module!=='undefined')module.exports=Sim;
   if(!/^[0-9a-f]{8}$/.test(pref.uid||'')){pref.uid=Array.from(crypto.getRandomValues(new Uint8Array(4)),b=>b.toString(16).padStart(2,'0')).join('');guardar(pref)}
   function datoDiario(){
     const f=hoyUTC();let d=pref.diario;
-    if(!d||d.f!==f||!Array.isArray(d.tabla))d=pref.diario={f,yo:null,tabla:[],med:0,oro:null};
+    if(!d||d.f!==f||(d.e|0)!==ediDia(f)||!Array.isArray(d.tabla))d=pref.diario={f,e:ediDia(f),yo:null,tabla:[],med:0,oro:null};
     return d;
   }
   const MEDALLAS_D=[['Bronce',1.11,300],['Plata',1.05,700],['Oro',1,1500]];
@@ -4284,7 +4298,7 @@ if(typeof module!=='undefined')module.exports=Sim;
     if(evento&&evento.tipo==='diario')nubeLider();
     if(actual==='diario')cargarPodios();
     if(!base)return;
-    const quiere=actual==='diario'||actual==='titulo'||!!(evento&&evento.tipo==='diario'),nombre='diario-'+hoyUTC();
+    const quiere=actual==='diario'||actual==='titulo'||!!(evento&&evento.tipo==='diario'),nombre='diario-'+claveDia(hoyUTC());
     if(salaDiario&&(!quiere||salaDiario.name!==nombre)){const v=salaDiario;salaDiario=null;if(v.leave)v.leave().catch(()=>{})}
     if(quiere&&!salaDiario&&!abriendoDiario){
       abriendoDiario=true;
@@ -4338,20 +4352,20 @@ if(typeof module!=='undefined')module.exports=Sim;
   function nubeTiempo(t){
     if(!nube||!nube.user)return;
     const f=hoyUTC();
-    nube.db.collection('diario').doc(f).collection('t').doc(nube.user.uid)
+    nube.db.collection('diario').doc(claveDia(f)).collection('t').doc(nube.user.uid)
       .set({u:pref.uid,n:textoNombre(miNombre()),t:Math.round(t),v:desafioDe(f).v}).catch(()=>{});
   }
   function nubeFantasma(t,p){
     if(!nube||!nube.user||p.length>30000)return;
     const f=hoyUTC();
-    nube.db.collection('diario').doc(f).collection('f').doc(nube.user.uid)
+    nube.db.collection('diario').doc(claveDia(f)).collection('f').doc(nube.user.uid)
       .set({u:pref.uid,n:textoNombre(miNombre()),t,v:desafioDe(f).v,p:p.join(',')}).catch(e=>console.warn('Sin fantasma',e));
   }
   async function nubeLider(){
     if(!nube||!nube.user||!(evento&&evento.tipo==='diario')||nube.bajandoL||performance.now()-(nube.tLider||-1e9)<120000)return;
     nube.tLider=performance.now();nube.bajandoL=true;
     try{
-      const f=hoyUTC(),q=await nube.db.collection('diario').doc(f).collection('f').orderBy('t').limit(1).get();
+      const f=hoyUTC(),q=await nube.db.collection('diario').doc(claveDia(f)).collection('f').orderBy('t').limit(1).get();
       const d=q.docs[0]&&q.docs[0].data();
       if(d&&d.u!==pref.uid&&typeof d.p==='string'){const p=d.p.split(',').map(Number);if(p.length>=9&&p.every(Number.isFinite))liderF={t:d.t,p,v:d.v|0,n:textoNombre(d.n),f}}
       else liderF=null;
@@ -4362,7 +4376,7 @@ if(typeof module!=='undefined')module.exports=Sim;
     if(!nube||!nube.user||performance.now()-nube.tTabla<120000)return;
     nube.tTabla=performance.now();
     try{
-      const q=await nube.db.collection('diario').doc(hoyUTC()).collection('t').orderBy('t').limit(20).get();
+      const q=await nube.db.collection('diario').doc(claveDia(hoyUTC())).collection('t').orderBy('t').limit(20).get();
       mezclarDiario([{presence:{d:q.docs.map(x=>{const r=x.data();return [r.u,r.n,r.t]})}}]);
     }catch(e){console.warn('Sin ranking',e)}
   }
@@ -4399,7 +4413,7 @@ if(typeof module!=='undefined')module.exports=Sim;
   function nombreElegido(){
     const n=$('ce-nombre').value.trim().slice(0,12);
     if(n){pref.nombre=n;$('nombre').value=n;if(me)me.name=n}
-    pref.nombreVisto=1;pintarQuien();if(n&&datoDiario().yo&&nube&&nube.user)nube.db.collection('diario').doc(hoyUTC()).collection('t').doc(nube.user.uid).delete().then(()=>nubeTiempo(datoDiario().yo)).catch(()=>{});
+    pref.nombreVisto=1;pintarQuien();if(n&&datoDiario().yo&&nube&&nube.user)nube.db.collection('diario').doc(claveDia(hoyUTC())).collection('t').doc(nube.user.uid).delete().then(()=>nubeTiempo(datoDiario().yo)).catch(()=>{});
   }
   $('ce-invitado').onclick=()=>{nombreElegido();pref.cuentaElegida=1;guardar(pref);cuentaLobby()};
   $('ce-google').onclick=()=>{nombreElegido();pref.cuentaElegida=1;guardar(pref);cuentaLobby();conGoogle()};
@@ -4424,7 +4438,7 @@ if(typeof module!=='undefined')module.exports=Sim;
       if(nube&&nube.user){
         nube.borrando=true;
         const uid=nube.user.uid,db=nube.db,dias=[];
-        for(let i=0;i<60;i++)dias.push(new Date(Date.now()-i*864e5).toISOString().slice(0,10));
+        for(let i=0;i<60;i++)dias.push(new Date(Date.now()-i*864e5).toISOString().slice(0,10));for(const f in EDI_DIA)dias.push(claveDia(f));
         // Todos los tiempos y fantasmas de esos días, en un solo envío
         const lote=db.batch();dias.forEach(f=>['t','f'].forEach(c=>lote.delete(db.collection('diario').doc(f).collection(c).doc(uid))));
         await Promise.race([lote.commit().catch(e=>console.warn('Sin borrar el ranking',e)),new Promise(r=>setTimeout(r,10000))]);
@@ -4487,7 +4501,7 @@ if(typeof module!=='undefined')module.exports=Sim;
     podiosBajando=true;let cambio=false;
     try{
       await Promise.all(faltan.map(async f=>{
-        const q=await nube.db.collection('diario').doc(f).collection('t').orderBy('t').limit(3).get();
+        const q=await nube.db.collection('diario').doc(claveDia(f)).collection('t').orderBy('t').limit(3).get();
         P[f]=q.docs.map(x=>{const r=x.data();return [String(r.u||''),textoNombre(r.n),r.t|0]});cambio=true;
       }));
     }catch(e){console.warn('Sin historial',e)}
@@ -4846,14 +4860,14 @@ if(typeof module!=='undefined')module.exports=Sim;
     return jefe;
   }
   // El Desafío del día cambia de física recién al empezar un día nuevo: en un mismo día todos corren con la misma
-  const FIS_DIARIO='2026-12-28',fisDe=()=>evento&&evento.tipo==='diario'&&hoyUTC()<FIS_DIARIO?(hoyUTC()<'2026-12-28'?0:2):3;
+  const FIS_DIARIO='2026-12-28',fisDe=()=>evento&&evento.tipo==='diario'&&hoyUTC()<FIS_DIARIO?3:4;
   // Lo mismo con la velocidad final de los autos
-  const VEL_DIARIO='2026-12-29',autoFabrica=v=>({...(hoyUTC()<VEL_DIARIO?Sim.MODELOS_ANTES:MODELOS)[v]});
+  const VEL_DIARIO='2026-12-28',autoFabrica=v=>({...(hoyUTC()<VEL_DIARIO?Sim.MODELOS_ANTES:MODELOS)[v]});
   const LARGO_R={'Melbourne':5278,'Shanghái':5451,'Suzuka':5807,'Sakhir':5412,'Yeda':6174,'Miami':5412,'Montreal':4361,'Mónaco':3337,'Barcelona':4657,'Spielberg':4326,'Silverstone':5891,'Spa':7004,'Budapest':4381,'Zandvoort':4259,'Monza':5793,'Madrid':5416,'Bakú':6003,'Singapur':4927,'Austin':5513,'Ciudad de México':4304,'Interlagos':4309,'Las Vegas':6201,'Lusail':5419,'Yas Marina':5281};
   const escR={},escalaReal=i=>{const L=LARGO_R[TRACKS[i].name];return !L?1:escR[i]||(escR[i]=L/Sim.outline(i).length)};
   let sinReal=false;const esReal1=()=>!!(evento&&evento.real&&modo!=='online');
   function setCircuito(i){
-    trackIdx=i;Sim.FIS.v=modo==='online'?3:fisDe();Sim.setTrack(i,esReal1()?escalaReal(i):1);Sim.clima(lluviaAct());armarCircuito();
+    trackIdx=i;Sim.FIS.v=modo==='online'?4:fisDe();Sim.setTrack(i,esReal1()?escalaReal(i):1);Sim.clima(lluviaAct());armarCircuito();
     if(!(evento&&evento.tipo==='derrape'))vueltas=modo==='online'?vueltasOnline():esReal1()?1:vueltasDe(i);mapa=null;skidN=0;parts.length=0;
     pintarCircuito();
     for(const c of cars)c.l=c.r=null;
@@ -10540,7 +10554,7 @@ gl_FragColor=vec4(co,clamp(max(m*mix(.78,.88,uLi.z),ve),0.,.93));}`}));sm.render
   // Fantasma: en Práctica se graba cada vuelta y la mejor queda guardada por pista
   let grabando=[],grabT=0,grabPrev=null;
   const claveFantasma=()=>evento&&evento.tipo==='diario'?'diario':TRACKS[trackIdx].name+'·4'+(esReal1()?'·re':'')+(lluviaAct()?'·ll':'');
-  const fantasmaDe=()=>{const f=(pref.fantasmas||{})[claveFantasma()]||null;return f&&claveFantasma()==='diario'&&f.f!==hoyUTC()?null:f};
+  const fantasmaDe=()=>{const f=(pref.fantasmas||{})[claveFantasma()]||null;return f&&claveFantasma()==='diario'&&(f.f!==hoyUTC()||(f.e|0)!==ediDia(f.f))?null:f};
   // Se graba la posición en tiempos exactos (0; 0,1; 0,2 s… desde la línea), interpolando entre cuadros.
   // Antes se tomaba el primer cuadro después de cada 0,1 s: con el teléfono lento los puntos quedaban más separados
   // y el fantasma, que se reproduce cada 0,1 s justo, iba más rápido que la vuelta de verdad.
@@ -10676,7 +10690,7 @@ gl_FragColor=vec4(co,clamp(max(m*mix(.78,.88,uLi.z),ve),0.,.93));}`}));sm.render
           if(c===me){
             const f=fantasmaDe(),nuevo=modo==='practica'&&grabando.length>30&&(!f||lap<f.t);
             aviso('Vuelta '+tiempo(lap)+(nuevo?' · ¡Récord!':f&&modo==='practica'?' · +'+((lap-f.t)/1000).toFixed(2):ant?(lap<ant?' · ¡Tu mejor!':' · +'+((lap-ant)/1000).toFixed(2)):''));
-            if(nuevo){(pref.fantasmas||(pref.fantasmas={}))[claveFantasma()]={t:Math.round(lap),p:grabando,v:me.v,f:hoyUTC(),r:1};guardar(pref);if(claveFantasma()==='diario')nubeFantasma(Math.round(lap),grabando)}
+            if(nuevo){(pref.fantasmas||(pref.fantasmas={}))[claveFantasma()]={t:Math.round(lap),p:grabando,v:me.v,f:hoyUTC(),e:ediDia(hoyUTC()),r:1};guardar(pref);if(claveFantasma()==='diario')nubeFantasma(Math.round(lap),grabando)}
             if(evento&&evento.tipo==='diario'){const antes=datoDiario().yo;vueltaDiario(lap,grabando.length>30);cartelVueltaD(lap,grabando.length>30,antes)}
             if(clasif&&clasif.fase==='vuelta')terminarClasif(lap);
           }
