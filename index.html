@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icono/apple-touch-icon.png">
 <script>if('serviceWorker' in navigator&&(location.hostname.endsWith('github.io')||location.hostname==='localhost'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="room.js?v=my9fpi0w"></script>
+<script src="room.js?v=my9g2ipt"></script>
 </head>
 <body>
 <title>TRAX</title>
@@ -610,6 +610,12 @@ html,body{background:#000;touch-action:manipulation}
 .d-fila{display:flex;gap:8px;overflow-x:auto;position:relative;scrollbar-width:none;touch-action:pan-x;padding:3px}.d-fila::-webkit-scrollbar{display:none}
 #d-autos button{flex:none;width:112px;padding:4px 4px 6px;border:2px solid transparent;border-radius:10px;background:rgba(255,255,255,.09);color:#fff;font:700 .86rem/1.1 var(--texto);cursor:pointer}#d-autos img{display:block;width:100%;height:58px;object-fit:contain}#d-autos span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#d-autos [aria-pressed=true]{border-color:var(--lima);background:rgba(185,226,60,.18)}
 #d-colores button{flex:none;width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,255,255,.35);cursor:pointer}#d-colores [aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 3px var(--lima)}
+#d-bot{display:grid;grid-template-columns:minmax(96px,auto) minmax(0,1fr);gap:10px}#d-graf{min-height:64px;padding:6px 14px;border:0;border-radius:12px;background:rgba(255,255,255,.13);color:#fff;cursor:pointer;text-align:left}#d-graf small{display:block;font:600 .86rem/1.2 var(--texto);opacity:.8}#d-graf b{font:italic 800 1.25rem/1.1 var(--display)}
+.d-capa{position:absolute;inset:0;z-index:3;display:grid;place-items:center;padding:12px var(--pr) 12px var(--pl);background:rgba(8,9,11,.72);overflow:auto}.d-capa[hidden]{display:none}
+.d-carta{width:min(420px,100%);box-sizing:border-box;padding:18px;border-radius:14px;background:#1b1d21;text-align:center}.d-carta h3{margin:0;font:italic 800 1.6rem/1.1 var(--display)}.d-carta p{margin:6px 0 12px;font:600 1rem/1.3 var(--texto);opacity:.85}.d-carta svg{width:132px;margin-bottom:6px}
+.d-carta button{width:100%;min-height:50px;border:0;border-radius:10px;background:rgba(255,255,255,.12);color:#fff;font:700 1.1rem var(--texto);cursor:pointer}
+#d-graf-l{display:grid;gap:8px;margin-bottom:12px}#d-graf-l button{padding:8px 14px;text-align:left;border:2px solid transparent}#d-graf-l b,#d-graf-l small{display:block}#d-graf-l b{font:italic 800 1.2rem/1.15 var(--display)}#d-graf-l small{font:600 .9rem/1.2 var(--texto);opacity:.8}#d-graf-l [aria-pressed=true]{border-color:var(--lima);background:rgba(185,226,60,.18)}
+@media (orientation:landscape) and (max-height:520px){#d-graf-p .d-carta{width:min(640px,100%);padding:12px 16px}#d-graf-l{grid-template-columns:1fr 1fr}}
 #d-jugar{min-height:64px;border:0;border-radius:12px;background:var(--lima);color:#14151a;font:italic 800 1.9rem var(--display);cursor:pointer}
 @media (orientation:landscape){#d-pie{left:auto;top:0;width:min(46vw,440px);box-sizing:border-box;align-content:center}#d-autos{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));max-height:max(120px,calc(100vh - 210px));overflow:auto;touch-action:pan-y}#d-autos button{width:auto}#d-cab{right:min(46vw,440px)}#d-sig{right:calc(min(46vw,440px) + 12px)}.d-fl{top:42%}}
 #tablero.mun>.fila:nth-child(2){flex-wrap:wrap;width:min(228px,58vw)}
@@ -1585,7 +1591,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   <div id="salida-d" hidden><div class="sd-cab"><small>Desafío del día</small><h2 id="sd-t"></h2><p id="sd-a"></p></div><div class="sd-pie"><p id="sd-l"></p><p id="sd-y" hidden></p><button type="button" id="sd-ir">Empezar</button><button type="button" id="sd-menu">Ir al menú</button></div></div>
   <div id="directo" hidden><div id="d-ver"></div><div id="d-cab"><small>Elegí tu auto</small><h2 id="d-n"></h2></div>
     <button type="button" class="d-fl" id="d-ant" aria-label="Auto anterior">‹</button><button type="button" class="d-fl" id="d-sig" aria-label="Auto siguiente">›</button>
-    <div id="d-pie"><div id="d-autos" class="d-fila" role="group" aria-label="Autos"></div><div id="d-colores" class="d-fila" role="group" aria-label="Color"></div><button type="button" id="d-jugar">Jugar</button></div></div>
+    <div id="d-pie"><div id="d-autos" class="d-fila" role="group" aria-label="Autos"></div><div id="d-colores" class="d-fila" role="group" aria-label="Color"></div><div id="d-bot"><button type="button" id="d-graf" aria-expanded="false" aria-controls="d-graf-p"><small>Gráficos</small><b id="d-graf-n"></b></button><button type="button" id="d-jugar">Jugar</button></div></div>
+    <div id="d-graf-p" class="d-capa" role="dialog" aria-modal="true" aria-labelledby="d-graf-t" hidden><div class="d-carta"><h3 id="d-graf-t">Gráficos</h3><p>¿No anda fluido? Bajá un nivel y probá.</p><div id="d-graf-l"></div><button type="button" id="d-graf-x">Cerrar</button></div></div>
+    <div id="d-gira" class="d-capa" role="dialog" aria-modal="true" aria-labelledby="d-gira-t" hidden><div class="d-carta"><svg viewBox="0 0 120 90" aria-hidden="true"><rect x="8" y="8" width="38" height="70" rx="7" fill="none" stroke="currentColor" stroke-width="4" opacity=".45"/><rect x="46" y="42" width="68" height="38" rx="7" fill="none" stroke="#b9e23c" stroke-width="4"/><path d="M58 14c16 0 26 7 29 19m-9-6 9 8 7-10" fill="none" stroke="#b9e23c" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><h3 id="d-gira-t">Girá el celular para jugar mejor</h3><p>Acostado ves más calle y los controles quedan más cómodos. Si no gira, sacá el bloqueo de rotación.</p><button type="button" id="d-gira-x">Seguir en vertical</button></div></div></div>
   <div id="vuelta-d" hidden><div class="vd-carta"><small>Desafío del día</small><h2 id="vd-t"></h2><p id="vd-p"></p><div class="vd-bot"><button type="button" id="vd-otra">Hacer de nuevo</button><button type="button" id="vd-salir">Salir</button></div></div></div>
   <div id="clasif" hidden><div id="cl-carta"><small id="cl-k">Clasificación</small><h2 id="cl-t"></h2><p id="cl-p"></p><ol id="cl-lista"></ol><div id="cl-bot"><button type="button" id="cl-si"></button><button type="button" id="cl-no"></button></div></div></div>
   <div id="repe" hidden><b>REPETICIÓN</b><i id="repe-sub"></i><span>Tocá para saltar</span></div>
@@ -5856,11 +5864,20 @@ if(typeof module!=='undefined')module.exports=Sim;
   $('d-ant').onclick=()=>dirPasa(-1);$('d-sig').onclick=()=>dirPasa(1);
   $('d-ver').addEventListener('pointerdown',e=>{orbitaObj=null;orbitaX=e.clientX});
   $('d-jugar').onclick=()=>{subirAlAuto();if(me&&(!pref.nombre||pref.nombre==='Piloto'))me.name='Piloto '+(dirSel.n=dirSel.n||10+Math.floor(Math.random()*90));dirGuarda();$('directo').hidden=true;correrLibre()};
+  // Los gráficos se cambian recargando: el auto y el color quedan guardados y se vuelve a esta pantalla
+  $('d-graf-n').textContent=NIV_G[GRAF.niv];
+  for(let n=3;n>=0;n--){const b=el('button');b.type='button';b.setAttribute('aria-pressed',n===GRAF.niv);b.append(el('b',null,NIV_G[n]),el('small',null,TXT_G[n]));b.onclick=()=>{if(n===GRAF.niv){verGraf(false);return}for(const x of $('d-graf-l').children){x.disabled=true;x.setAttribute('aria-pressed',x===b)}GRAF.poner(n);if(pref.liviano){delete pref.liviano;guardar(pref)}try{sessionStorage.setItem('trax-volver','opciones')}catch{}$('d-graf-t').textContent='Cambiando los gráficos…';setTimeout(()=>location.reload(),400)};$('d-graf-l').append(b)}
+  function verGraf(si){$('d-graf-p').hidden=!si;$('d-graf').setAttribute('aria-expanded',si);(si?$('d-graf-x'):$('d-graf')).focus()}
+  $('d-graf').onclick=()=>verGraf(true);$('d-graf-x').onclick=()=>verGraf(false);$('d-graf-p').onclick=e=>{if(e.target===$('d-graf-p'))verGraf(false)};
+  const parado=()=>innerHeight>innerWidth;
+  function pideGiro(){if(DIRECTO&&esTactil()&&parado())$('d-gira').hidden=false}
+  $('d-gira-x').onclick=()=>{$('d-gira').hidden=true};
+  addEventListener('resize',()=>{if(!parado())$('d-gira').hidden=true});
   if(DIRECTO){const v=dirSel.v;modelo=visto=Number.isInteger(v)&&MODELOS[v]?v:0;for(const n in dirSel.c||{}){const i=MODELOS.findIndex(m=>m.nombre===n);if(i>=0&&Number.isInteger(dirSel.c[n])&&dirSel.c[n]>=0&&dirSel.c[n]<COLORES.length)fichaAuto(i).pinta=dirSel.c[n]}}
   function tab(p){historia=[];mostrar(p)}
   function atras(){mostrar(historia.pop()||'titulo')}
   function alMenu(p='correr'){
-    if(GRAF.lento===1){GRAF.lento=2;setTimeout(()=>toast('¿Va trabado? En Opciones podés bajar los gráficos',4500),700)}
+    if(GRAF.lento===1){GRAF.lento=2;setTimeout(()=>toast(DIRECTO?'¿Va trabado? Tocá Gráficos y bajá un nivel':'¿Va trabado? En Opciones podés bajar los gráficos',4500),700)}
     cortarD();cerrarClasif();podioPend=null;if(repe)terminarRepe();if(podio)terminarPodio();$('final').hidden=true;$('corre-auto').hidden=true;if(autoC)finAuto();
     if(evento&&evento.tipo==='diario'){simDiario=null;aplicarAuto()}
     modo='menu';evento=null;vueltas=LAPS;race=null;
@@ -7381,7 +7398,7 @@ gl_FragColor=vec4(outgoingLight,alF);`)};
     $('arranque-ios').hidden=!!app||!/iPhone|iPod/.test(navigator.userAgent);
     // Detrás de la portada ya queda armado el Desafío del día, salvo que hayan entrado por la invitación a una sala
     if(gl&&!(window.__salaUrl||location.hash.length>2))setTimeout(()=>{try{if(DIRECTO)mostrar('directo');else if(!me){subirAlAuto();correrDiario()}}catch(e){console.warn(e);try{alMenu('titulo')}catch{}}},30);
-    const sigue=()=>{if(!a.classList.contains('toca')||a.classList.contains('listo'))return;removeEventListener('keydown',tecla,true);a.classList.add('listo');pararCelular();try{despertarAudio()}catch(e){console.warn(e)}setTimeout(()=>a.remove(),500)};
+    const sigue=()=>{if(!a.classList.contains('toca')||a.classList.contains('listo'))return;removeEventListener('keydown',tecla,true);a.classList.add('listo');pararCelular();pideGiro();try{despertarAudio()}catch(e){console.warn(e)}setTimeout(()=>a.remove(),500)};
     const tecla=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();sigue()}};
     a.addEventListener('click',sigue);addEventListener('keydown',tecla,true)}
   function avanceArranque(){const n=Object.keys(GLBS).length;arranque.hechos++;
