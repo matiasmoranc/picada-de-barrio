@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icono/apple-touch-icon.png">
 <script>if('serviceWorker' in navigator&&(location.hostname.endsWith('github.io')||location.hostname==='localhost'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="room.js?v=my9g2ipt"></script>
+<script src="room.js?v=my9giqh2"></script>
 </head>
 <body>
 <title>TRAX</title>
@@ -3084,9 +3084,11 @@ if(typeof module!=='undefined')module.exports=Sim;
     const lee=k=>{try{return localStorage.getItem(k)}catch{return null}},pon=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}};
     const n=lee('trax-graf'),tac=navigator.maxTouchPoints>0;let niv=/^[0-3]$/.test(n||'')?+n:pref.liviano?0:3,bajo=false,tm=0,visto=performance.now();
     if(lee('trax-graf-prueba')&&tac&&niv>0){niv--;pon('trax-graf',niv);bajo=true}pon('trax-graf-prueba',null);
+    let sigo=null;try{const s=JSON.parse(lee('trax-sigo')||'null'),d=s?Date.now()-s.t:-1;if(d>=0&&d<3e5&&[s.x,s.y,s.a].every(Number.isFinite)){sigo=s;if(s.v&&d<9e4&&tac&&niv>0&&!bajo){niv--;pon('trax-graf',niv);bajo=true}}}catch{}pon('trax-sigo',null);
+    let ult=null;const marca=(c,v)=>{ult=c?{x:+c.x.toFixed(1),y:+c.y.toFixed(1),a:+c.a.toFixed(2),t:Date.now(),v:v?1:0}:null;pon('trax-sigo',ult&&JSON.stringify(ult))},calma=()=>{if(ult){ult.v=0;ult.t=Date.now();pon('trax-sigo',JSON.stringify(ult))}};
     const listo=()=>{clearTimeout(tm);pon('trax-graf-prueba',null)};
-    addEventListener('pagehide',listo);document.addEventListener('visibilitychange',()=>{visto=performance.now();if(document.hidden)listo()});
-    return {niv,tac,bajo,elegido:n!=null,menos:niv<2,lento:0,poner(v){pon('trax-graf',v)},
+    const seFue=()=>{listo();calma()};addEventListener('pagehide',seFue);document.addEventListener('visibilitychange',()=>{visto=performance.now();if(document.hidden)seFue()});
+    return {sigo,marca,suelto:0,niv,tac,bajo,elegido:n!=null,menos:niv<2,lento:0,poner(v){pon('trax-graf',v)},
       armando(){if(!tac||document.hidden)return;pon('trax-graf-prueba','1');clearTimeout(tm);tm=setTimeout(listo,20000)},
       perdido(){return tac&&niv>0&&!document.hidden&&performance.now()-visto>4000}};
   })();
@@ -4719,6 +4721,10 @@ if(typeof module!=='undefined')module.exports=Sim;
   function dejaSala(m){const s=m.sala;m.sala=null;if(room===s)room=null;if(s&&s.leave)s.leave().catch(()=>{});for(const k of [...enSala.keys()])dropRemote(k)}
   const LUGARES=[[-1377,520,1.18],[-1379,515,1.18],[-1382,522,1.96],[-1375,525,1.18],[-1380,527,3.14],[-1377,510,1.57],[-1373,530,1.18],[-1384,511,5.89],[-1372,508,3.14],[-1377,534,1.57],[-1383,533,1.18],[-1381,506,0],[-1376,504,2.75],[-1371,535,.39],[-1366,507,3.14],[-1395,523,0]];
   function aLaEstacion(){const [x,y,a]=LUGARES[Math.floor(Math.random()*LUGARES.length)],i=Sim.locate(x,y,-1).i;place(me,i,0);me.x=x;me.y=y;me.a=a;me.vx=me.vy=me.w=0;me.firme=i;me.ghost=3;cam.init=false}
+  const jugandoMapa=()=>!!(me&&evento&&evento.tipo==='libre'&&actual==='juego'&&track.libre);let marcado=0;
+  setInterval(()=>{if(jugandoMapa()){if(!document.hidden){marcado=1;GRAF.marca(me,1)}}else if(marcado){marcado=0;GRAF.marca(null)}},1000);
+  function retomar(){const s=GRAF.sigo;GRAF.sigo=null;if(DIRECTO)$('d-jugar').onclick();else{subirAlAuto();correrLibre()}
+    const i=Sim.locate(s.x,s.y,-1).i;place(me,i,0);me.x=s.x;me.y=s.y;me.a=s.a;me.vx=me.vy=me.w=0;me.firme=i;me.ghost=3;cam.init=false}
   function entrarMundo(){salirMundo();if(!mundoComun())return;mundo={num:1,sala:null,t:0,dijo:0,jefe:null,aj:new Map(),tg:null,vio:new Map(),nace:performance.now()};unirMundo(mundo)}
   function salirMundo(){if(!mundo)return;const m=mundo;if(miMic||pidiendoMic)apagarMic();mundo=null;dejaSala(m);for(const o of m.aj.values())o.p.q=null;$('gente').hidden=true;abrirGente(false)}
   const lejosDe=c=>me?Math.hypot(c.x-me.x,c.y-me.y):1e9;
@@ -7394,11 +7400,11 @@ gl_FragColor=vec4(outgoingLight,alF);`)};
       addEventListener('pointerup',()=>{pararCelular();try{despertarAudio()}catch(e){console.warn(e)}},{once:true,capture:true});
       try{subirAlAuto();alMenu('titulo');if(!DIRECTO){ir('opciones');$('op-graf').scrollIntoView({block:'center'})}}catch(e){console.warn(e)}toast('Gráficos: '+NIV_G[GRAF.niv]);a.remove();return}
     if(GRAF.bajo)setTimeout(()=>toast('Bajamos los gráficos a '+NIV_G[GRAF.niv]+' para que el juego no se cierre',5000),1500);
-    if(!esTactil())ya.textContent='Hacé clic para empezar';if(DIRECTO)ya.textContent='Empezar';ya.hidden=false;a.classList.add('toca');
+    if(!esTactil())ya.textContent='Hacé clic para empezar';if(DIRECTO)ya.textContent='Empezar';if(window.__salaUrl||location.hash.length>2)GRAF.sigo=null;if(GRAF.sigo)ya.textContent='Seguir jugando';ya.hidden=false;a.classList.add('toca');
     $('arranque-ios').hidden=!!app||!/iPhone|iPod/.test(navigator.userAgent);
     // Detrás de la portada ya queda armado el Desafío del día, salvo que hayan entrado por la invitación a una sala
-    if(gl&&!(window.__salaUrl||location.hash.length>2))setTimeout(()=>{try{if(DIRECTO)mostrar('directo');else if(!me){subirAlAuto();correrDiario()}}catch(e){console.warn(e);try{alMenu('titulo')}catch{}}},30);
-    const sigue=()=>{if(!a.classList.contains('toca')||a.classList.contains('listo'))return;removeEventListener('keydown',tecla,true);a.classList.add('listo');pararCelular();pideGiro();try{despertarAudio()}catch(e){console.warn(e)}setTimeout(()=>a.remove(),500)};
+    if(gl&&!(window.__salaUrl||location.hash.length>2))setTimeout(()=>{try{if(DIRECTO)mostrar('directo');else if(GRAF.sigo)return;else if(!me){subirAlAuto();correrDiario()}}catch(e){console.warn(e);try{alMenu('titulo')}catch{}}},30);
+    const sigue=()=>{if(!a.classList.contains('toca')||a.classList.contains('listo'))return;removeEventListener('keydown',tecla,true);a.classList.add('listo');pararCelular();if(GRAF.sigo){try{retomar()}catch(e){console.warn(e);alMenu('titulo')}}else pideGiro();try{despertarAudio()}catch(e){console.warn(e)}setTimeout(()=>a.remove(),500)};
     const tecla=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();sigue()}};
     a.addEventListener('click',sigue);addEventListener('keydown',tecla,true)}
   function avanceArranque(){const n=Object.keys(GLBS).length;arranque.hechos++;
@@ -9511,7 +9517,7 @@ c=mix(c,c*mix(vec3(1.,.985,1.03),vec3(1.05,1.01,.95),smoothstep(.08,.6,l)),no);g
       U.uHa.value=9/Sim.HALF;if(track.lluvia&&!X.ll&&deco&&!(tibio&&esc===tibio.esc))X=lluvioso(X);U.uLl.value=X.ll?1:0;U.uFar.value=U.uMoj.value=0;U.uCae.value=1;U.uCre.value.w=0;
       ruido();esc0.lejos=X.lejos||520;const d=new V3(...X.dir).normalize();U.uSD.value.copy(d);U.uSC.value.set(X.sol);U.uCA.value.set(X.a);U.uCB.value.set(X.b);U.uCN.value.set(X.n);U.uNoc.value=X.noche?1:0;U.uNub.value=X.noche||X.ll?0:X.baja?.55:1;
       esc.background=C3(X.n);esc.fog=new G.Fog(C3(X.n),X.noche?70:90,X.lejos||520);esc.add(new G.HemisphereLight(C3(X.amb),C3(X.sue),X.ia*(X.noche?1:1.28)));
-      const sol=new G.DirectionalLight(C3(X.sol),X.is);sol.castShadow=true;const r=125,m=tactil?2048:4096;Object.assign(sol.shadow.camera,{left:-r,right:r,top:r,bottom:-r,near:20,far:900});sol.shadow.mapSize.set(m,m);sol.shadow.bias=-.0006;sol.shadow.normalBias=.12;sol.shadow.radius=2.2;esc.add(sol,sol.target);
+      const sol=new G.DirectionalLight(C3(X.sol),X.is);sol.castShadow=true;const r=125,m=tactil||GRAF.tac&&track.libre?2048:4096;Object.assign(sol.shadow.camera,{left:-r,right:r,top:r,bottom:-r,near:20,far:900});sol.shadow.mapSize.set(m,m);sol.shadow.bias=-.0006;sol.shadow.normalBias=.12;sol.shadow.radius=2.2;esc.add(sol,sol.target);
       gl.shadowMap.enabled=true;gl.shadowMap.type=G.PCFSoftShadowMap;gl.shadowMap.autoUpdate=false;gl.shadowMap.needsUpdate=true;
       const ci=cielo(sierras);deco.add(ci);esc.userData.clima=X.seco?{M:X,S:X.seco,sol}:null;return {sol,cielo:ci};
     }
@@ -9729,7 +9735,7 @@ c=mix(c,c*mix(vec3(1.,.985,1.03),vec3(1.05,1.01,.95),smoothstep(.08,.6,l)),no);g
     const pide=()=>{while(bajando<4&&cola.length&&fallas<4){const z=cola.shift();if(viv.get(z.k)!==z)continue;bajando++;fetch('mapa/'+z.i+'_'+z.j+'.webp').then(r=>{if(!r.ok)throw r.status;return r.blob()}).then(b=>createImageBitmap(b)).then(b=>retoca(z,b)).then(b=>{fallas=0;listas.push([z,b])}).catch(()=>{fallas++;z.tr=(z.tr||0)+1;if(z.tr<4)setTimeout(()=>{fallas=0;if(viv.get(z.k)===z){cola.push(z);pide()}},4000*z.tr)}).then(()=>{bajando--;pide()})}};
     const cuelga=()=>{while(listas.length){const [z,b]=listas.shift();if(viv.get(z.k)!==z||!z.su){b.close&&b.close();continue}
         const x=lienzoFoto();x.drawImage(b,0,0,40,40);const d=x.getImageData(0,0,40,40).data,v=new Uint8Array(1600);for(let i=0;i<1600;i++){const r=d[i*4],g=d[i*4+1],b=d[i*4+2];v[i]=g>b*1.09&&(g>r*.96||g>r*.86&&r+g+b<300||r+g+b<350&&g>r*.74)?1:0}ciuVerde.set(z.k,v);if(v3Cesped&&v3Cesped.borra)v3Cesped.borra(L.CX+z.i*TZ,L.CY+z.j*TZ,TZ);
-        const T=new THREE.Texture(b);T.flipY=false;T.anisotropy=Math.min(tactil?4:8,gl.capabilities.getMaxAnisotropy());T.generateMipmaps=true;T.minFilter=THREE.LinearMipmapLinearFilter;T.needsUpdate=true;if(gl.initTexture)gl.initTexture(T);
+        const T=new THREE.Texture(b);T.flipY=false;T.anisotropy=Math.min(tactil?4:8,gl.capabilities.getMaxAnisotropy());T.generateMipmaps=true;T.minFilter=THREE.LinearMipmapLinearFilter;T.needsUpdate=true;if(gl.initTexture){gl.initTexture(T);T.image={width:b.width,height:b.height};b.close&&b.close();GRAF.suelto=1}
         z.tex=T;z.su.material=z.mf=mat('tierra',{map:T,alphaTest:.5,def:{FOTO:1}});if(!RE)z.mf.color.setScalar(.8);if(z.isl)z.isl.material=z.mf;if(z.cal){quita(z.cal);z.m.splice(z.m.indexOf(z.cal),1);z.cal=null}return}};
     ciuVerde.clear();
     // --- Suelo ---
@@ -10125,7 +10131,8 @@ c=mix(c,c*mix(vec3(1.,.985,1.03),vec3(1.05,1.01,.95),smoothstep(.08,.6,l)),no);g
     const arboles=(ci,cj)=>{const l=[],n=TZ/L.BC;for(let j=0;j<n;j++)for(let i=0;i<n;i++)for(const a of L.arboles(ci*n+i,cj*n+j)){const C=COP[a.k];l.push([a.x,L.altoT(a.x,a.y)-.08,a.y,a.r,a.e,a.e*a.h,C[(a.c*C.length)|0],0,a.k])}return l};
     // --- Manzanas vivas: de a un paso por cuadro para que no se trabe ---
     const G=new THREE.Group();deco.add(G);const viv=new Map(),som=()=>{gl.shadowMap.needsUpdate=true};
-    const suma=(z,o)=>{if(!o)return;for(const m of Array.isArray(o)?o:[o])if(m){G.add(m);z.m.push(m)}},quita=m=>{if(m.userData.farol){const i=listaF.indexOf(m);if(i>=0)listaF.splice(i,1)}G.remove(m);m.geometry.dispose();if(m.isInstancedMesh)m.dispose&&m.dispose()};
+    const soltar=function(){this.array=null},suelta=m=>{const g=m.geometry;if(!g||m.isInstancedMesh||g.userData.suelta)return;g.userData.suelta=1;g.computeBoundingSphere();for(const a of [g.index,...Object.values(g.attributes)])if(a&&!a.isInterleavedBufferAttribute)a.onUpload(soltar);GRAF.suelto=1};
+    const suma=(z,o)=>{if(!o)return;for(const m of Array.isArray(o)?o:[o])if(m){G.add(m);z.m.push(m);if(!m.isInstancedMesh)suelta(m)}},quita=m=>{if(m.userData.farol){const i=listaF.indexOf(m);if(i>=0)listaF.splice(i,1)}G.remove(m);m.geometry.dispose();if(m.isInstancedMesh)m.dispose&&m.dispose()};
     const PASOS=[z=>{suma(z,z.su=suelo(L.CX+z.i*TZ,L.CY+z.j*TZ));const l=porT.get(z.k)||[];suma(z,calles(l,0));suma(z,z.cal=calles(l,1));suma(z,zanjas(l));suma(z,z.isl=canteros(z));if(L.hayFoto(z.i,z.j)){cola.push(z);pide()}},z=>{suma(z,casas(z.k))},z=>{suma(z,cosas(z.k))},z=>{z.arb=arboles(z.i,z.j);suma(z,pla?pla.lejos(z.arb,z.cx,z.cz,TZ*.75):simple(z.arb,z.cx,z.cz))}],TL=()=>(RE?REAL.U.uTL.value:0)+TZ*.72;
     function paso(x,z,max){
       const ci=Math.floor((x-L.CX)/TZ),cj=Math.floor((z-L.CY)/TZ);
@@ -11216,7 +11223,8 @@ gl_FragColor=vec4(co,clamp(max(m*mix(.78,.88,uLi.z),ve),0.,.93));}`}));sm.render
     minimapa(x);
   }
   // --- Dibujo desde arriba: la pista son trazos y los autos, figuras simples ---
-  if(gl)tres.addEventListener('webglcontextlost',()=>{if(!GRAF.perdido())return;GRAF.poner(GRAF.niv-1);try{sessionStorage.setItem('trax-volver','opciones')}catch{}location.reload()});
+  if(gl)tres.addEventListener('webglcontextlost',()=>{if(!GRAF.perdido())return;GRAF.poner(GRAF.niv-1);if(!jugandoMapa())try{sessionStorage.setItem('trax-volver','opciones')}catch{}location.reload()});
+  if(gl)tres.addEventListener('webglcontextrestored',()=>{if(GRAF.suelto&&track&&track.libre)location.reload()});
   let W=0,H=0,dpr=1;
   // Calidad: 0 completa, 1 sin extras y 2 liviana. En la compu, si nadie eligió nivel y los cuadros tardan, baja sola.
   // En el celular manda lo elegido: si va lento, al volver al menú se avisa que se puede bajar
