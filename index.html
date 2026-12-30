@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icono/apple-touch-icon.png">
 <script>if('serviceWorker' in navigator&&(location.hostname.endsWith('github.io')||location.hostname==='localhost'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="room.js?v=my9hipto"></script>
+<script src="room.js?v=my9jzfj6"></script>
 </head>
 <body>
 <title>TRAX</title>
@@ -3476,8 +3476,8 @@ if(typeof module!=='undefined')module.exports=Sim;
   const ajuste=id=>{const a=AJ()[id],d=(acostado()?DEFH:DEF)[id];return a&&[a.x,a.y,a.w,a.h].every(n=>typeof n==='number'&&isFinite(n))?a:d};
   const pantalla=()=>{const j=$('juego');return {W:j.clientWidth,H:j.clientHeight}};
   // Lo que tapan la muesca y las esquinas del celular
-  let mgK='',mgV={};
-  function margen(n){const k=innerWidth+'x'+innerHeight;if(k!==mgK){mgK=k;mgV={};const e=document.createElement('i');e.style.cssText='position:fixed;visibility:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';document.body.append(e);const c=getComputedStyle(e);mgV={'--sl':parseFloat(c.paddingLeft)||0,'--sr':parseFloat(c.paddingRight)||0};e.remove()}return acostado()?mgV[n]||0:0}
+  let mgK='',mgV={},mgT=0;addEventListener('resize',()=>{mgT=0});
+  function margen(n){const T=performance.now(),k=T-mgT<500?mgK:(mgT=T,innerWidth+'x'+innerHeight);if(k!==mgK){mgK=k;mgV={};const e=document.createElement('i');e.style.cssText='position:fixed;visibility:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';document.body.append(e);const c=getComputedStyle(e);mgV={'--sl':parseFloat(c.paddingLeft)||0,'--sr':parseFloat(c.paddingRight)||0};e.remove()}return acostado()?mgV[n]||0:0}
   function caja(id){
     const {W,H}=pantalla(),u=Math.min(W,H),a=ajuste(id),w=a.w*u,h=a.h*u,sl=margen('--sl'),sr=margen('--sr'),l=clamp(a.x*W-w/2,sl,Math.max(sl,W-w-sr)),t=clamp(a.y*H-h/2,0,Math.max(0,H-h));
     return {l,t,r:l+w,b:t+h,w,h};
@@ -3624,7 +3624,7 @@ if(typeof module!=='undefined')module.exports=Sim;
   $('cam-fija').checked=!!pref.camFija;$('cam-fija').onchange=e=>{pref.camFija=e.target.checked;guardar(pref)};
 
   // --- Celular acostado ---
-  const esTactil=()=>navigator.maxTouchPoints>0||matchMedia('(pointer:coarse)').matches;
+  const mqTac=matchMedia('(pointer:coarse)'),esTactil=()=>navigator.maxTouchPoints>0||mqTac.matches;
   function vigilarGiro(){}
   async function pararCelular(){
     if(!esTactil())return;
@@ -6447,6 +6447,16 @@ if(typeof module!=='undefined')module.exports=Sim;
   const tres=$('tres');
   let gl=null;
   try{if(window.THREE)gl=new THREE.WebGLRenderer({canvas:tres,antialias:true,powerPreference:'high-performance'})}catch{gl=null}
+  if(gl){
+    // Preguntarle a la placa si cada efecto salió bien la frena a mitad de carrera: solo sirve para programar
+    gl.debug.checkShaderErrors=false;
+    // Lo que no se movió no se vuelve a calcular: la mayoría de las cosas de una pista están quietas
+    const P=THREE.Object3D.prototype,suma=P.add;
+    P.updateMatrix=function(){const p=this.position,q=this.quaternion,s=this.scale,c=this.__quieto;
+      if(c&&c[0]===p.x&&c[1]===p.y&&c[2]===p.z&&c[3]===q._x&&c[4]===q._y&&c[5]===q._z&&c[6]===q._w&&c[7]===s.x&&c[8]===s.y&&c[9]===s.z&&c[10]===this.parent)return;
+      const d=c||(this.__quieto=[]);d[0]=p.x;d[1]=p.y;d[2]=p.z;d[3]=q._x;d[4]=q._y;d[5]=q._z;d[6]=q._w;d[7]=s.x;d[8]=s.y;d[9]=s.z;d[10]=this.parent;this.matrix.compose(p,q,s);this.matrixWorldNeedsUpdate=true};
+    P.add=function(...l){for(const o of l)if(o&&o.isObject3D)o.matrixWorldNeedsUpdate=true;return suma.apply(this,l)};
+  }
   setTimeout(()=>{try{cargarGLBs()}catch(e){console.warn(e)}},0);
   const colorHex=h=>new THREE.Color(h);
   const SOMBRA=gl&&new THREE.MeshBasicMaterial({color:'#000',transparent:true,opacity:.26,depthWrite:false});
@@ -9437,14 +9447,14 @@ gl_FragColor=vec4(c,1.);}`}));
           const w=ru(x*.16+7,z*.16),w2=ru(x*.045,z*.045+3),lejos=clamp((ld-1.2)/6,0,1),fu=Mu&&e>Mu?1:0;if(w<.16+.10*r3)continue;
           const al=.085+.06*r1+lejos*(.05+.22*w*w+.18*Math.max(0,w2-.42))+fu*(.10+.22*w2);ip.array[a+1]=(t.campo?t.campo(x,z):0)+(t.per?Sim.altoPer(bi,d):0)-.035;ip.array[a+3]=(.62+.55*r2)*(.85+.4*lejos);ir.array[b]=r3*6.283;ir.array[b+1]=al/(.5*ip.array[a+3]);ir.array[b+2]=clamp((e-Sim.WALL)/1.5,0,1)}
       };
-      const mueve=(px,pz)=>{const c0=Math.round(px/C-n/2),d0=Math.round(pz/C-n/2);let hechas=0;for(let j=0;j<n;j++)for(let i=0;i<n;i++){const ci=c0+i,cj=d0+j,s=((cj%n)+n)%n*n+((ci%n)+n)%n,k=ci*65536+cj;if(id[s]===k)continue;id[s]=k;llenar(ci,cj,s);hechas++}if(hechas){ip.needsUpdate=true;ir.needsUpdate=true}m.visible=calidad<2};mueve.m=m;/* vuelve a sembrar una manzana cuando llega su foto */mueve.borra=(x,z,w)=>{for(let s=0;s<id.length;s++){const k=id[s];if(k===-2147483648)continue;const cj=((k+32768)&65535)-32768,ci=(k-cj)/65536;if(ci*C>=x-C&&ci*C<x+w&&cj*C>=z-C&&cj*C<z+w)id[s]=-2147483648}};return mueve;
+      let sembro=0,suben=0;const mueve=(px,pz)=>{const c0=Math.round(px/C-n/2),d0=Math.round(pz/C-n/2);let hechas=0;const tope=sembro?GRAF.tac?4:8:1e9;for(let j=0;j<n&&hechas<tope;j++)for(let i=0;i<n&&hechas<tope;i++){const ci=c0+i,cj=d0+j,s=((cj%n)+n)%n*n+((ci%n)+n)%n,k=ci*65536+cj;if(id[s]===k)continue;id[s]=k;llenar(ci,cj,s);hechas++}sembro=1;if(hechas)suben++;if(suben&&(hechas<tope||suben>=8)){suben=0;ip.needsUpdate=true;ir.needsUpdate=true}m.visible=calidad<2};mueve.m=m;/* vuelve a sembrar una manzana cuando llega su foto */mueve.borra=(x,z,w)=>{for(let s=0;s<id.length;s++){const k=id[s];if(k===-2147483648)continue;const cj=((k+32768)&65535)-32768,ci=(k-cj)/65536;if(ci*C>=x-C&&ci*C<x+w&&cj*C>=z-C&&cj*C<z+w)id[s]=-2147483648}};return mueve;
     }
     // --- Autos vistos desde el sol: esa silueta es su sombra ---
-    let soRT=null;const soCam=new G.OrthographicCamera(-34,34,34,-34,1,400),soMat=new G.MeshBasicMaterial({color:'#fff',side:G.DoubleSide});soCam.layers.set(2);
+    let luzDe=null,soRT=null;const soCam=new G.OrthographicCamera(-34,34,34,-34,1,400),soMat=new G.MeshBasicMaterial({color:'#fff',side:G.DoubleSide});soCam.layers.set(2);
     function siluetas(esc,x,y,z){
       if(!soRT)soRT=new G.WebGLRenderTarget(tactil?512:1024,tactil?512:1024,{minFilter:G.LinearFilter,magFilter:G.LinearFilter});
       const d=U.uSD.value;soCam.position.set(x+d.x*150,y+d.y*150,z+d.z*150);soCam.up.set(0,0,1);soCam.lookAt(x,y,z);soCam.updateMatrixWorld();U.uSM.value.multiplyMatrices(soCam.projectionMatrix,soCam.matrixWorldInverse);
-      const bg=esc.background,fo=esc.fog;esc.background=null;esc.fog=null;esc.overrideMaterial=soMat;gl.setRenderTarget(soRT);gl.setClearColor(0,1);gl.clear();gl.render(esc,soCam);esc.overrideMaterial=null;esc.background=bg;esc.fog=fo;U.uSA.value=soRT.texture;
+      if(luzDe!==esc){luzDe=esc;esc.traverse(o=>{if(o.isLight)o.layers.enable(2)})}const bg=esc.background,fo=esc.fog,SM=gl.shadowMap,pe=SM.needsUpdate;SM.needsUpdate=false;esc.background=null;esc.fog=null;esc.overrideMaterial=soMat;gl.setRenderTarget(soRT);gl.setClearColor(0,1);gl.clear();gl.render(esc,soCam);esc.autoUpdate=false;SM.needsUpdate=pe;esc.overrideMaterial=null;esc.background=bg;esc.fog=fo;U.uSA.value=soRT.texture;
     }
     // --- Espejo en el plano del agua o del asfalto mojado ---
     let esRT=null,cuadro=0;const DAV=new G.Matrix4().makeScale(1,-1,1),esCam=new G.PerspectiveCamera(),PL=new G.Plane(),VP=new G.Vector4(),VQ=new G.Vector4();
@@ -9452,7 +9462,7 @@ gl_FragColor=vec4(c,1.);}`}));
       if(!q.espejo||calidad>0){U.uRefK.value=0;return}
       const h=q.espejo.y;if(cam.position.y<=h+.05){U.uRefK.value=0;return}
       if(tactil&&cuadro%2&&U.uRefK.value)return;
-      const w=Math.max(64,Math.round(U.uRes.value.x/(tactil?4:2))),al=Math.max(64,Math.round(U.uRes.value.y/(tactil?4:2)));
+      const ch=tactil?4:GRAF.tac?3:2,w=Math.max(64,Math.round(U.uRes.value.x/ch)),al=Math.max(64,Math.round(U.uRes.value.y/ch));
       if(!esRT)esRT=new G.WebGLRenderTarget(w,al,{minFilter:G.LinearFilter,magFilter:G.LinearFilter});if(esRT.width!==w||esRT.height!==al)esRT.setSize(w,al);
       // Cámara reflejada en el plano; además se da vuelta en vertical para no invertir las caras, y se corrige al leer la textura
       cam.updateMatrixWorld();esCam.matrixAutoUpdate=false;esCam.matrix.set(1,0,0,0, 0,-1,0,2*h, 0,0,1,0, 0,0,0,1).multiply(cam.matrixWorld).multiply(DAV);esCam.updateMatrixWorld(true);esCam.projectionMatrix.copy(cam.projectionMatrix);
@@ -9490,10 +9500,12 @@ c=mix(c,c*mix(vec3(1.,.985,1.03),vec3(1.05,1.01,.95),smoothstep(.08,.6,l)),no);g
       rt=new G.WebGLMultisampleRenderTarget(w,h,p);rt.samples=tactil||GRAF.tac?2:4;rt.depthTexture=new G.DepthTexture(w,h,G.UnsignedIntType);rtO=q(w/2,h/2);rtA=q(w/4,h/4);rtB=q(w/4,h/4);
     }
     function alumbrar(q,c){const f=U.uFa.value;if(c&&c.v==null)c=me;const nl=track.libre?Math.max(U.uNoc.value,RELOJ.cae>.05||RELOJ.faroles>.2?.42:0):q.noche?1:track.lluvia?.42:0;if(!c||nl<.02){f.w=0;return}const L=(medidas(c.v)||{Lg:2.2}).Lg-.2;f.set(c.x+Math.cos(c.a)*L,Sim.altDe(c)+.55,c.y+Math.sin(c.a)*L,nl);U.uFd.value.set(Math.cos(c.a),0,Math.sin(c.a))}
+    let somT=-1e9,somQ=null,somP=0;
+    function juntaSombra(q,now){const S=gl.shadowMap,n=q.sombN=(q.sombN||0)+1;if(n<12||q!==somQ){somQ=q;if(S.needsUpdate)somT=now;return}if(S.needsUpdate&&now-somT<550){S.needsUpdate=false;somP=1}else if(somP&&now-somT>=550)S.needsUpdate=true;if(S.needsUpdate){somT=now;somP=0}}
     function pintar(esc,cam,now,foco,vel=0){
-      const q=v3;if(!q||!q.real||q.esc!==esc||fallo||calidad>1){cuadro++;U.uR.value=q&&q.real?1:0;if(q&&q.real){U.uT.value=now/1000;gl.getDrawingBufferSize(U.uRes.value);U.uRefK.value=0;seguir(q,cam,foco);alumbrar(q,foco);if(foco)siluetas(esc,foco.x,Sim.altDe(foco),foco.y)}gl.setRenderTarget(null);gl.render(esc,cam);U.uR.value=0;return}
+      const q=v3;if(!q||!q.real||q.esc!==esc||fallo||calidad>1){cuadro++;U.uR.value=q&&q.real?1:0;if(q&&q.real){U.uT.value=now/1000;gl.getDrawingBufferSize(U.uRes.value);U.uRefK.value=0;seguir(q,cam,foco);juntaSombra(q,now);alumbrar(q,foco);if(foco)siluetas(esc,foco.x,Sim.altDe(foco),foco.y)}gl.setRenderTarget(null);gl.render(esc,cam);U.uR.value=0;return}
       cuadro++;U.uAC.value=calidad?0:1;U.uR.value=1;U.uT.value=now/1000%3600;gl.getDrawingBufferSize(TAM);const w=TAM.x,h=TAM.y,ac=gl.autoClear;gl.autoClear=true;U.uRes.value.set(w,h);
-      const fx=foco?foco.x:cam.position.x,fz=foco?foco.y:cam.position.z;seguir(q,cam,foco);siluetas(esc,fx,foco?Sim.altDe(foco):0,fz);const sig=q.espejo&&q.espejo.sigue&&foco;if(sig)q.espejo.y=Sim.altDe(foco)+.02;alumbrar(q,foco);espejo(esc,cam,q);if(sig)U.uRefK.value*=1-clamp(Math.abs(q.pe||0)*12,0,.8);
+      const fx=foco?foco.x:cam.position.x,fz=foco?foco.y:cam.position.z;seguir(q,cam,foco);juntaSombra(q,now);siluetas(esc,fx,foco?Sim.altDe(foco):0,fz);const sig=q.espejo&&q.espejo.sigue&&foco;if(sig)q.espejo.y=Sim.altDe(foco)+.02;alumbrar(q,foco);espejo(esc,cam,q);if(sig)U.uRefK.value*=1-clamp(Math.abs(q.pe||0)*12,0,.8);
       if(calidad>0){gl.setRenderTarget(null);gl.render(esc,cam);U.uR.value=0;return}
       if(!rt||rt.width!==w||rt.height!==h)armarRT(w,h);
       gl.setRenderTarget(rt);gl.render(esc,cam);
@@ -9507,9 +9519,10 @@ c=mix(c,c*mix(vec3(1.,.985,1.03),vec3(1.05,1.01,.95),smoothstep(.08,.6,l)),no);g
     }
     // El mapa de sombras del paisaje acompaña al auto y se rehace cada tanto, no en cada cuadro
     function seguir(q,cam,foco){
+      if(q.esc)q.esc.autoUpdate=true;
       if(q.cieloR)q.cieloR.position.set(cam.position.x,0,cam.position.z);
       const s=q.solR,sm=s&&s.shadow.map;U.uShK.value=sm&&calidad<2?1:0;if(sm){U.uShM.value=sm.texture;U.uShX.value=s.shadow.matrix}if(s){const d=new V3(0,0,-1).applyQuaternion(cam.quaternion),x=(foco?foco.x:cam.position.x)+d.x*45,z=(foco?foco.y:cam.position.z)+d.z*45;if(!q.solP||Math.hypot(x-q.solP[0],z-q.solP[1])>32){q.solP=[x,z];s.target.position.set(x,0,z);s.position.copy(U.uSD.value).multiplyScalar(420).add(s.target.position);s.target.updateMatrixWorld();gl.shadowMap.needsUpdate=true}}
-      if(q.pastos&&cuadro%10===1)for(const p of q.pastos){const u=p.userData.mata,d=Math.hypot(u[0]-cam.position.x,u[1]-cam.position.z)-u[2];if(u[5])p.visible=calidad<2&&d<55;else{p.visible=d<U.uTL.value+2;const f=(d<35?1:d<70?.8:.6)*(calidad?.8:1);p.geometry.setDrawRange(0,u[3]+Math.round((u[4]-u[3])/6*f)*6)}}
+      if(q.pastos&&cuadro%10===1)for(const p of q.pastos){const u=p.userData.mata,d=Math.hypot(u[0]-cam.position.x,u[1]-cam.position.z)-u[2];if(u[5])p.visible=calidad<2&&d<55;else{p.visible=d<U.uTL.value+2;const f=(GRAF.tac?d<30?1:d<58?.74:.54:d<35?1:d<70?.8:.6)*(calidad?.8:1);p.geometry.setDrawRange(0,u[3]+Math.round((u[4]-u[3])/6*f)*6)}}
       if(q.cesped)q.cesped(cam.position.x,cam.position.z);
       const m=q.motas;if(m){m.m.visible=calidad<2;const a=m.m.geometry.attributes.position,s=U.uT.value,L=30;for(let i=0;i<m.n;i++){const w=(v,o)=>((v*L-o)%L+L)%L-L/2;a.setXYZ(i,cam.position.x+w(m.p[i*3]+s*m.v[0]+Math.sin(s*.8+i)*.02,cam.position.x),cam.position.y-3+((m.p[i*3+1]*10-s*m.v[1])%10+10)%10,cam.position.z+w(m.p[i*3+2]+s*m.v[2],cam.position.z))}a.needsUpdate=true}
     }
@@ -9595,7 +9608,7 @@ c=mix(c,c*mix(vec3(1.,.985,1.03),vec3(1.05,1.01,.95),smoothstep(.08,.6,l)),no);g
     function calentar(){
       if(tibio||fallo||(GRAF.niv===0))return;tibio={l:[],listos:0};
       const paso=()=>{
-        if(fallo||(GRAF.niv===0)||calidad>1)return;if(race||cine||repe||document.hidden){setTimeout(paso,900);return}
+        if(fallo||(GRAF.niv===0)||calidad>1)return;if(race||cine||repe||document.hidden||me&&!me.frozen&&!salaVista&&!tapado){setTimeout(paso,900);return}
         if(!tibio.esc){tibio.esc=new G.Scene();const d=new G.Group(),gu=['uSD','uSC','uCA','uCB','uCN'].map(k=>[k,U[k].value.clone()]),no=U.uNoc.value,le=esc0.lejos,ll0=U.uLl.value,nu0=U.uNub.value;ambiente(tibio.esc,d,CIELOS.pino,1);for(const [k,v] of gu)U[k].value.copy(v);U.uNoc.value=no;U.uLl.value=ll0;U.uNub.value=nu0;esc0.lejos=le;const sol=tibio.esc.children.find(o=>o.isDirectionalLight);sol.shadow.mapSize.set(64,64);tibio.esc.add(d);
           const g=new G.PlaneGeometry(1,1),n=4;for(const [k,m] of [['tipo',4],['color',3],['vaiven',1]])g.setAttribute(k,new G.BufferAttribute(new Float32Array(n*m).fill(1),m));g.setAttribute('nieveI',new G.InstancedBufferAttribute(new Float32Array(1),1));
           const mall=(m,ins,col)=>{const o=ins?new G.InstancedMesh(g,m,1):new G.Mesh(g,m);if(ins){o.setMatrixAt(0,new G.Matrix4());if(col)o.setColorAt(0,new G.Color())}o.frustumCulled=false;o.receiveShadow=true;o.castShadow=true;o.visible=false;tibio.esc.add(o);tibio.l.push(o);return o},vc={vertexColors:true},ds={side:G.DoubleSide},ma=o=>{const m=new G.MeshMatcapMaterial(o),h=new G.Mesh(g,m);pulirAuto(h);return h.material};
@@ -9720,9 +9733,9 @@ c=mix(c,c*mix(vec3(1.,.985,1.03),vec3(1.05,1.01,.95),smoothstep(.08,.6,l)),no);g
     // Se pinta en un hilo aparte para no trabar el manejo; si el navegador no puede, se hace acá mismo
     const pintaRe=(x,b,S)=>{x.globalCompositeOperation='source-over';x.globalAlpha=1;x.drawImage(b,0,0,640,640);if(b.close)b.close();x.lineCap='butt';x.lineJoin='round';for(const [l,w,op,c,al] of S){x.globalCompositeOperation=op;x.strokeStyle=c;x.globalAlpha=al;x.lineWidth=w;x.beginPath();for(const p of l){x.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)x.lineTo(p[i],p[i+1])}x.stroke()}};
     let xRe=null;const aca=(b,S)=>{if(!xRe){const c=document.createElement('canvas');c.width=c.height=640;xRe=c.getContext('2d',{willReadFrequently:true})}pintaRe(xRe,b,S);return createImageBitmap(xRe.canvas)};
-    if(hiloRe===undefined){hiloRe=null;try{if(typeof OffscreenCanvas==='function'&&new OffscreenCanvas(1,1).getContext('2d')){const u=URL.createObjectURL(new Blob(['const pinta='+pintaRe+';const c=new OffscreenCanvas(640,640),x=c.getContext("2d",{willReadFrequently:true});onmessage=async e=>{const [n,b,S]=e.data;try{pinta(x,b,S);const r=await createImageBitmap(c);postMessage([n,r],[r])}catch(q){postMessage([n,null])}}'],{type:'text/javascript'})),w=new Worker(u),P=new Map();let n=0;
-        w.onmessage=e=>{const [k,r]=e.data,q=P.get(k);P.delete(k);if(q)r?q[0](r):q[1](0)};w.onerror=()=>{hiloRe=null;for(const q of P.values())q[1](0);P.clear()};hiloRe=(b,S)=>new Promise((a,r)=>{P.set(++n,[a,r]);w.postMessage([n,b,S],[b])})}}catch{hiloRe=null}}
-    const retoca=(z,b)=>{const E=640/TZ,x0=L.CX+z.i*TZ,y0=L.CY+z.j*TZ,V=new Map();for(let a=-1;a<=1;a++)for(let c=-1;c<=1;c++)for(const i of porT.get(tk(z.i+a,z.j+c))||[]){const v=L.vias[L.via[i]];if(v.c<1||v.c>4||v.puente||i>=v.b-1)continue;const X=(t.x[i]-x0)*E,Y=(t.y[i]-y0)*E;if(X<-90||Y<-90||X>730||Y>730)continue;let l=V.get(v);if(!l)V.set(v,l=[]);l.push(i)}
+    if(hiloRe===undefined){hiloRe=null;try{if(typeof OffscreenCanvas==='function'&&new OffscreenCanvas(1,1).getContext('2d')){const u=URL.createObjectURL(new Blob(['const pinta='+pintaRe+';const c=new OffscreenCanvas(640,640),x=c.getContext("2d",{willReadFrequently:true});onmessage=async e=>{const [n,b,S]=e.data;try{pinta(x,b,S);const r=await(e.data[3]?createImageBitmap(c,{resizeWidth:320,resizeHeight:320,resizeQuality:"medium"}).catch(()=>createImageBitmap(c)):createImageBitmap(c));postMessage([n,r],[r])}catch(q){postMessage([n,null])}}'],{type:'text/javascript'})),w=new Worker(u),P=new Map();let n=0;
+        w.onmessage=e=>{const [k,r]=e.data,q=P.get(k);P.delete(k);if(q)r?q[0](r):q[1](0)};w.onerror=()=>{hiloRe=null;for(const q of P.values())q[1](0);P.clear()};hiloRe=(b,S,ch)=>new Promise((a,r)=>{P.set(++n,[a,r]);w.postMessage([n,b,S,ch],[b])})}}catch{hiloRe=null}}
+    const retoca=(z,b,ch)=>{const E=640/TZ,x0=L.CX+z.i*TZ,y0=L.CY+z.j*TZ,V=new Map();for(let a=-1;a<=1;a++)for(let c=-1;c<=1;c++)for(const i of porT.get(tk(z.i+a,z.j+c))||[]){const v=L.vias[L.via[i]];if(v.c<1||v.c>4||v.puente||i>=v.b-1)continue;const X=(t.x[i]-x0)*E,Y=(t.y[i]-y0)*E;if(X<-90||Y<-90||X>730||Y>730)continue;let l=V.get(v);if(!l)V.set(v,l=[]);l.push(i)}
       if(!V.size)return b;const S=[],arena=i=>{const k=L.nodo(t.x[i],t.y[i]);return L.zona[k]&8||L.dA[k]<95&&L.dC[k]>14||enObra(t.x[i],t.y[i])},P=(i,o)=>[(t.x[i]+t.nx[i]*o-x0)*E,(t.y[i]+t.ny[i]*o-y0)*E];
       const W=[...V].map(([v,l])=>[v,l.sort((a,b)=>a-b)]),ruta=(l,o,f)=>{const r=[];let u=-9,p=null;for(const i of l){if(!f(i)){u=-9;continue}if(u!==i){p=P(i,o);r.push(p)}p.push(...P(i+1,o));u=i+1}return r.map(q=>Float32Array.from(q))};
       const raya=(p,w,op,c,al)=>{if(p.length)S.push([p,w*E,op,c,al])};
@@ -9733,13 +9746,15 @@ c=mix(c,c*mix(vec3(1.,.985,1.03),vec3(1.05,1.01,.95),smoothstep(.08,.6,l)),no);g
       for(const [v,,,p] of W){if(v.tierra){const T=TIE[L.barrio(t.x[(v.a+v.b)>>1],t.y[(v.a+v.b)>>1])];raya(p,2*v.hw+.9,'lighten','#a08e6c',.45);raya(p,2*v.hw-.4,'lighten',T[0],.80);raya(p,2*v.hw-1.2,'source-over',T[1],.42)}else if(v.c<3)raya(p,2*v.hw+1.7,'lighten','#ab9872',.55)}
       // Hueco de la canaleta: queda casi transparente y abajo aparece el perfil hundido
       for(const [v,l] of W){if(v.c>2)continue;for(const s of [0,1]){const e=s?1:-1,r=[];let u=-9,p=null;const Q=i=>P(i,e*(L.hw[i]+L.OA[i*2+s]));for(const i of l){if(L.cu[i*2+s]+L.cu[i*2+s+2]<.12){u=-9;continue}const a=Q(i),b=Q(i+1),f0=L.cu[i*2+s]?0:.45,f1=L.cu[i*2+s+2]?1:.55,A=[a[0]+(b[0]-a[0])*f0,a[1]+(b[1]-a[1])*f0],B=[a[0]+(b[0]-a[0])*f1,a[1]+(b[1]-a[1])*f1];if(u!==i||f0){p=[...A];r.push(p)}p.push(...B);u=f1<1?-9:i+1}raya(r.map(q=>Float32Array.from(q)),1.62,'destination-out','#000',.82)}}
-      return hiloRe?hiloRe(b,S):aca(b,S)};
+      return hiloRe?hiloRe(b,S,ch):aca(b,S)};
     const TIE=[['#b89f84','#c4a68a'],['#b0967a','#b89a7c'],['#ba9d82','#c6a285'],['#aea28a','#b9ad96'],['#b9a37c','#c4ad84'],['#bda983','#cbb78f'],['#ad9a7a','#b6a283']];
+    const lejosZ=z=>me?Math.max(Math.abs(z.i-Math.floor((me.x-L.CX)/TZ)),Math.abs(z.j-Math.floor((me.y-L.CY)/TZ))):0,achica=b=>createImageBitmap(b,{resizeWidth:320,resizeHeight:320,resizeQuality:'medium'}).then(c=>{b.close&&b.close();return c},()=>b);
     const cola=[],listas=[];let bajando=0,fallas=0,viva=1;
-    const pide=()=>{while(bajando<4&&cola.length&&fallas<4){const z=cola.shift();if(viv.get(z.k)!==z)continue;bajando++;fetch('mapa/'+z.i+'_'+z.j+'.webp').then(r=>{if(!r.ok)throw r.status;return r.blob()}).then(b=>createImageBitmap(b)).then(b=>retoca(z,b)).then(b=>{fallas=0;listas.push([z,b])}).catch(()=>{fallas++;z.tr=(z.tr||0)+1;if(z.tr<4)setTimeout(()=>{fallas=0;if(viv.get(z.k)===z){cola.push(z);pide()}},4000*z.tr)}).then(()=>{bajando--;pide()})}};
+    const pide=()=>{while(bajando<4&&cola.length&&fallas<4){const z=cola.shift();if(viv.get(z.k)!==z)continue;bajando++;const baja=GRAF.tac&&lejosZ(z)>1;fetch('mapa/'+z.i+'_'+z.j+'.webp').then(r=>{if(!r.ok)throw r.status;return r.blob()}).then(b=>createImageBitmap(b)).then(b=>retoca(z,b,baja)).then(b=>baja&&b.width>320?achica(b):b).then(b=>{fallas=0;z.baja=b.width<640?1:0;z.pide=0;listas.push([z,b])}).catch(()=>{fallas++;z.tr=(z.tr||0)+1;if(z.tr<4)setTimeout(()=>{fallas=0;if(viv.get(z.k)===z){cola.push(z);pide()}},4000*z.tr)}).then(()=>{bajando--;pide()})}};
     const cuelga=()=>{while(listas.length){const [z,b]=listas.shift();if(viv.get(z.k)!==z||!z.su){b.close&&b.close();continue}
-        const x=lienzoFoto();x.drawImage(b,0,0,40,40);const d=x.getImageData(0,0,40,40).data,v=new Uint8Array(1600);for(let i=0;i<1600;i++){const r=d[i*4],g=d[i*4+1],b=d[i*4+2];v[i]=g>b*1.09&&(g>r*.96||g>r*.86&&r+g+b<300||r+g+b<350&&g>r*.74)?1:0}ciuVerde.set(z.k,v);if(v3Cesped&&v3Cesped.borra)v3Cesped.borra(L.CX+z.i*TZ,L.CY+z.j*TZ,TZ);
+        const x=lienzoFoto();x.drawImage(b,0,0,40,40);const d=x.getImageData(0,0,40,40).data,v=new Uint8Array(1600);for(let i=0;i<1600;i++){const r=d[i*4],g=d[i*4+1],b=d[i*4+2];v[i]=g>b*1.09&&(g>r*.96||g>r*.86&&r+g+b<300||r+g+b<350&&g>r*.74)?1:0}ciuVerde.set(z.k,v);if(!z.tex&&v3Cesped&&v3Cesped.borra)v3Cesped.borra(L.CX+z.i*TZ,L.CY+z.j*TZ,TZ);
         const T=new THREE.Texture(b);T.flipY=false;T.anisotropy=Math.min(tactil?4:8,gl.capabilities.getMaxAnisotropy());T.generateMipmaps=true;T.minFilter=THREE.LinearMipmapLinearFilter;T.needsUpdate=true;if(gl.initTexture){gl.initTexture(T);T.image={width:b.width,height:b.height};b.close&&b.close();GRAF.suelto=1}
+        if(z.tex){z.tex.dispose();z.tex=T;z.mf.map=T;return}
         z.tex=T;z.su.material=z.mf=mat('tierra',{map:T,alphaTest:.5,def:{FOTO:1}});if(!RE)z.mf.color.setScalar(.8);if(z.isl)z.isl.material=z.mf;if(z.cal){quita(z.cal);z.m.splice(z.m.indexOf(z.cal),1);z.cal=null}return}};
     ciuVerde.clear();
     // --- Suelo ---
@@ -9807,7 +9822,7 @@ c=mix(c,c*mix(vec3(1.,.985,1.03),vec3(1.05,1.01,.95),smoothstep(.08,.6,l)),no);g
     function losas(m,l){for(const i of l)for(const s of [0,1]){const q=L.pte.get(i*2+s);if(!q)continue;const e=s?1:-1,a=Math.atan2(t.ty[i],t.tx[i]);for(const [u,w0] of q){const w=w0+.05,n=(i*13+(u*10|0)&255),OZ=L.OA[i*2+s],x=t.x[i]+t.tx[i]*u+t.nx[i]*e*(L.hw[i]+OZ),z=t.y[i]+t.ty[i]*u+t.ny[i]*e*(L.hw[i]+OZ),M=m.marco(x,z,a),c=n%23===0?LOR:n%29===0?LOV:LO[n&3],V0=e>0?-OZ-.05:-L.AZ-.45,V1=e>0?L.AZ+.45:OZ+.05,g=Math.min(V0,V1),h=Math.max(V0,V1);
         m.caja(M,-w,w,-.2,.035,g,h,LO[(n>>2)&3],1,c);const al=n%3===0?.30:.13,B=n%5===0?HBL:LO[(n>>1)&3];
         for(const k of [-1,1]){m.caja(M,k*w-.09,k*w+.09,-.95,al,-L.AZ-.12,L.AZ+.12,B);const X=k*(w+.095),r=.23,y0=-.50;if(n%5<2){const f=[M(X,y0-r,-r),M(X,y0+r,-r),M(X,y0+r,r),M(X,y0-r,r)];m.cara(f[0],f[1],f[2],f[3],NEG)}else{for(let j=0;j<8;j++){const A=j/8*6.2832,D=(j+1)/8*6.2832,P=(A,r)=>M(X+k*.004,y0+Math.sin(A)*r,Math.cos(A)*r);m.cara(P(A,r+.06),P(D,r+.06),P(D,r),P(A,r),HBL);m.cara(M(X,y0,0),P(A,r),P(D,r),null,NEG)}}}}}}
-    function casas(k){const l=casT.get(k)||[],m=malla(),ct=carteles();for(const c of l)casa(m,c,ct);for(const f of freT.get(k)||[])terreno(m,f);losas(m,porT.get(k)||[]);return [m.fin(mCosa),ct.fin()]}
+    function casas(k,pa){const l=casT.get(k)||[],m=malla(),ct=carteles();if(!pa)for(const c of l)casa(m,c,ct);else{for(const f of freT.get(k)||[])terreno(m,f);losas(m,porT.get(k)||[])}return [m.fin(mCosa),ct.fin()]}
     // --- Cruce de la avenida (según el plano de la obra) y estación de servicio (medida en la foto aérea) ---
     const obraK=[...new Set([].concat(...OBRA.IS,OBRA.NV,OBRA.NA,OBRA.NB,OBRA.NI,OBRA.RO,OBRA.RZ,...OBRA.FE).map(p=>tk(Math.floor((p[0]-L.CX)/TZ),Math.floor((p[1]-L.CY)/TZ))))];
     // Las letras de la estación usan la textura de los comercios, así que se piden aparte
@@ -10137,13 +10152,13 @@ c=mix(c,c*mix(vec3(1.,.985,1.03),vec3(1.05,1.01,.95),smoothstep(.08,.6,l)),no);g
     const G=new THREE.Group();deco.add(G);const viv=new Map(),som=()=>{gl.shadowMap.needsUpdate=true};
     const soltar=function(){this.array=null},suelta=m=>{const g=m.geometry;if(!g||m.isInstancedMesh||g.userData.suelta)return;g.userData.suelta=1;g.computeBoundingSphere();for(const a of [g.index,...Object.values(g.attributes)])if(a&&!a.isInterleavedBufferAttribute)a.onUpload(soltar);GRAF.suelto=1};
     const suma=(z,o)=>{if(!o)return;for(const m of Array.isArray(o)?o:[o])if(m){G.add(m);z.m.push(m);if(!m.isInstancedMesh)suelta(m)}},quita=m=>{if(m.userData.farol){const i=listaF.indexOf(m);if(i>=0)listaF.splice(i,1)}G.remove(m);m.geometry.dispose();if(m.isInstancedMesh)m.dispose&&m.dispose()};
-    const PASOS=[z=>{suma(z,z.su=suelo(L.CX+z.i*TZ,L.CY+z.j*TZ));const l=porT.get(z.k)||[];suma(z,calles(l,0));suma(z,z.cal=calles(l,1));suma(z,zanjas(l));suma(z,z.isl=canteros(z));if(L.hayFoto(z.i,z.j)){cola.push(z);pide()}},z=>{suma(z,casas(z.k))},z=>{suma(z,cosas(z.k))},z=>{z.arb=arboles(z.i,z.j);suma(z,pla?pla.lejos(z.arb,z.cx,z.cz,TZ*.75):simple(z.arb,z.cx,z.cz))}],TL=()=>(RE?REAL.U.uTL.value:0)+TZ*.72;
+    const PASOS=[z=>{suma(z,z.su=suelo(L.CX+z.i*TZ,L.CY+z.j*TZ));if(L.hayFoto(z.i,z.j)){cola.push(z);pide()}},z=>{const l=porT.get(z.k)||[];suma(z,calles(l,0));if(!z.tex)suma(z,z.cal=calles(l,1))},z=>{const l=porT.get(z.k)||[];suma(z,zanjas(l));suma(z,z.isl=canteros(z));if(z.tex&&z.isl)z.isl.material=z.mf},z=>{suma(z,casas(z.k,0))},z=>{suma(z,casas(z.k,1))},z=>{suma(z,cosas(z.k))},z=>{z.arb=arboles(z.i,z.j);suma(z,pla?pla.lejos(z.arb,z.cx,z.cz,TZ*.75):simple(z.arb,z.cx,z.cz))}],TL=()=>(RE?REAL.U.uTL.value:0)+TZ*.72;
     function paso(x,z,max){
       const ci=Math.floor((x-L.CX)/TZ),cj=Math.floor((z-L.CY)/TZ);
       for(const [k,q] of viv)if(Math.max(Math.abs(q.i-ci),Math.abs(q.j-cj))>RC+1){q.m.forEach(quita);sacaCerca(q);if(q.tex){q.tex.dispose();q.tex.image&&q.tex.image.close&&q.tex.image.close();q.mf.dispose()}ciuVerde.delete(k);viv.delete(k)}
-      let mejor=null,md=1e9;for(let j=-RC;j<=RC;j++)for(let i=-RC;i<=RC;i++){const a=ci+i,b=cj+j,k=tk(a,b);if(a<0||b<0)continue;let q=viv.get(k);if(!q)viv.set(k,q={k,i:a,j:b,n:0,m:[],c:null,cx:L.CX+(a+.5)*TZ,cz:L.CY+(b+.5)*TZ});const d=Math.hypot(q.cx-x,q.cz-z);if(q.n<PASOS.length){const p=d+q.n*30;if(p<md&&d<max){md=p;mejor=q}}else if(pla&&!q.c&&d<TL()+20&&d*.5<md){md=d*.5;mejor=q}else if(q.c&&d>TL()+70)sacaCerca(q)}
-      if(!mejor)return false;const q=mejor;if(q.n<PASOS.length)PASOS[q.n++](q);else{q.c=pla.cerca(q.arb);for(const m of q.c){G.add(m);if(v3)v3.pastos.push(m);else pend.push(m)}som()}if(q.n===3)som();return true}
-    const pend=[];function sacaCerca(q){if(!q.c)return;for(const m of q.c){quita(m);for(const l of [pend,v3?v3.pastos:[]]){const i=l.indexOf(m);if(i>=0)l.splice(i,1)}}q.c=null}
+      let mejor=null,md=1e9;for(let j=-RC;j<=RC;j++)for(let i=-RC;i<=RC;i++){const a=ci+i,b=cj+j,k=tk(a,b);if(a<0||b<0)continue;let q=viv.get(k);if(!q)viv.set(k,q={k,i:a,j:b,n:0,m:[],c:null,cx:L.CX+(a+.5)*TZ,cz:L.CY+(b+.5)*TZ});const d=Math.hypot(q.cx-x,q.cz-z);if(q.baja&&!q.pide&&q.tex&&Math.abs(i)<2&&Math.abs(j)<2){q.pide=1;cola.unshift(q);pide()}if(q.n<PASOS.length){const p=d+q.n*15;if(p<md&&d<max){md=p;mejor=q}}else if(pla&&!q.c&&d<TL()+20&&d*.5<md){md=d*.5;mejor=q}else if(q.c&&d>TL()+70)sacaCerca(q)}
+      if(!mejor)return false;const q=mejor;if(q.n<PASOS.length)PASOS[q.n++](q);else{q.c=pla.cerca(q.arb);for(const m of q.c){G.add(m);if(v3)v3.pastos.push(m);else pend.push(m)}som()}if(q.n===PASOS.length-1)som();return true}
+    let pasT=0,turno=0;const pend=[];function sacaCerca(q){if(!q.c)return;for(const m of q.c){quita(m);for(const l of [pend,v3?v3.pastos:[]]){const i=l.indexOf(m);if(i>=0)l.splice(i,1)}}q.c=null}
     // Agua: el Río de la Plata, el Arroyo Pando y el lago comparten el nivel
     const ag=new THREE.Mesh(new THREE.PlaneGeometry(2600,2600).rotateX(-Math.PI/2),mAgua);ag.position.y=L.MAR;ag.receiveShadow=true;deco.add(ag);
     {const p=[],n=[],uv=[],G0=L.GR;for(let j=208;j<=254;j++)for(let i=436;i<=494;i++){const x=L.CX+i*G0,z=L.CY+j*G0;if(L.dA[L.nodo(x,z)]>15)continue;const a=x-G0/2,b=x+G0/2,c=z-G0/2,d=z+G0/2;for(const [u,v] of [[a,c],[a,d],[b,d],[a,c],[b,d],[b,c]]){p.push(u,L.LAG,v);n.push(0,1,0);uv.push(u/2600+.5,.5-v/2600)}}
@@ -10156,7 +10171,7 @@ c=mix(c,c*mix(vec3(1.,.985,1.03),vec3(1.05,1.01,.95),smoothstep(.08,.6,l)),no);g
     const sinCorte=[ag];G.traverse(o=>{if(o.geometry&&o.frustumCulled)sinCorte.push(o)});for(const o of sinCorte)o.frustumCulled=false;
     return {sol:amb?amb.sol:null,cielo:amb?amb.cielo:null,pend,viv,listaF,anim(now,c,cam){if(calor&&!--calor){for(const o of sinCorte)o.frustumCulled=true;cal.forEach(quita)}const x=c?c.x:cam.position.x,z=c?c.y:cam.position.z;ag.position.x=Math.round(cam.position.x/50)*50;ag.position.z=Math.round(cam.position.z/50)*50;
       // Se adelanta hacia donde va el auto
-      cuelga();diaDeCarrera();const a=c?.9:0;paso(x+(c?c.vx*a:0),z+(c?c.vy*a:0),1e9)}};
+      diaDeCarrera();const a=c?.9:0,T0=performance.now(),dc=T0-pasT;pasT=T0;turno++;if(turno&1||dc<14)cuelga();if(!c||Math.hypot(c.vx,c.vy)<3||dc<24||turno%2===0)paso(x+(c?c.vx*a:0),z+(c?c.vy*a:0),1e9)}};
   }
   // Hilo que retoca las fotos del suelo: uno solo para toda la partida
   let hiloRe;
@@ -11168,7 +11183,7 @@ gl_FragColor=vec4(co,clamp(max(m*mix(.78,.88,uLi.z),ve),0.,.93));}`}));sm.render
     if(q.mun)cm.lookAt(c.x+fx*9,q.alt+1.15,c.y+fy*9);else cm.lookAt(c.x+fx*5.5,ym,c.y+fy*5.5);
     const asp=W/H;cm.aspect=asp;cm.fov=(asp<1?66:52)+q.fx;cm.updateProjectionMatrix();
   }
-  const sinMovimiento=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const mqMov=matchMedia('(prefers-reduced-motion:reduce)'),sinMovimiento=()=>mqMov.matches;
   // Rayas de viento desde el centro de la pantalla: aparecen a mucha velocidad y con el nitro
   const RAYAS=Array.from({length:30},(_,i)=>({a:(i*2.39996)%6.2832,f:(i*.618)%1,v:.8+((i*.37)%1)*.6}));
   let vientoF=0;
@@ -11242,6 +11257,17 @@ gl_FragColor=vec4(co,clamp(max(m*mix(.78,.88,uLi.z),ve),0.,.93));}`}));sm.render
     if(gl){if(v3){soltarCab();tirar3D()}if(espR){espR.dispose();espR=null}if(REAL)REAL.nivel();gl.shadowMap.enabled=n>0;gl.shadowMap.needsUpdate=true}
     size();pintarGraf();
   }
+  const NIT=[1,.86,.74,.64];let nit=0,nitB=[],nitT=0,nitP=null,nitV=0,nitE=30000,nitS=0,nitSV=0,nitC=0,nitQ=null;
+  function ponerNit(n){nit=n;const r=Math.max(Math.min(dpr,1),dpr*NIT[n]);if(gl.getPixelRatio()!==r){gl.setPixelRatio(r);gl.setSize(W,H,false)}nitB.length=0;nitT=performance.now()+500}
+  function ajustarNit(ms,now){
+    if(!gl||!v3||salaVista||tapado||!me||me.frozen||document.hidden||GRAF.niv===0){nitB.length=0;nitT=now+1500;return}
+    if(nitQ!==v3){nitQ=v3;nitB.length=0;nitT=now+4000;return}
+    if(now<nitT||ms>250)return;nitB.push(ms);if(nitB.length<75)return;
+    const a=nitB.slice().sort((x,y)=>x-y),med=a[37],p9=a[67];nitB.length=0;
+    if(nitP){const p=nitP;nitP=null;if(med>p.med*.94){nitV=now+nitE;nitE=Math.min(nitE*2,480000);ponerNit(p.de);return}nitE=30000}
+    if(med>19.5&&nit<3&&now>nitV){nitP={de:nit,med};nitC=now;if(nitS&&now-nitS<9000)nitSV=now+90000;ponerNit(nit+1)}
+    else if(med<17.6&&p9<20&&nit>0&&now>nitSV&&now-Math.max(nitS,nitC)>15000){nitS=now;ponerNit(nit-1)}
+  }
   function vigilarFluidez(dt,now){
     if(GRAF.tac||GRAF.elegido){
       if(salaVista||tapado||!me||me.frozen||GRAF.lento||!GRAF.niv)return;
@@ -11251,6 +11277,7 @@ gl_FragColor=vec4(co,clamp(max(m*mix(.78,.88,uLi.z),ve),0.,.93));}`}));sm.render
     medida+=(dt-medida)*.04;
     if(now<medidaT||calidad>=2)return;
     medidaT=now+1500;
+    if(medida>.0235&&nit<2&&now>nitV&&gl&&v3){medidaT=now+1500;return}
     if(medida>.0235&&GRAF.niv>3){cambiarGraf(3);GRAF.elegido=false;return}
     if(medida>.0235){cambiarCalidad(calidad+1);medida=.016;medidaT=now+3000}
   }
@@ -11259,7 +11286,7 @@ gl_FragColor=vec4(co,clamp(max(m*mix(.78,.88,uLi.z),ve),0.,.93));}`}));sm.render
     // Máximos en el celular: 1080 líneas del lado corto (Full HD), con tope de puntos para las tabletas
     const tope=GRAF.tac?GRAF.niv>2?Math.min(Math.max(1080/Math.max(1,Math.min(W,H)),1.6),Math.sqrt(3.2e6/Math.max(1,W*H))):[1,1.3,1.6][GRAF.niv]:[1,1.25,1.5,2,2][GRAF.niv];
     dpr=GRAF.niv>3?Math.max(Math.min(devicePixelRatio||1,2),Math.min((devicePixelRatio||1)*1.5,Math.sqrt(8.3e6/Math.max(1,W*H)))):Math.min(devicePixelRatio||1,tope);cv.width=W*dpr|0;cv.height=H*dpr|0;
-    if(gl){gl.setPixelRatio(dpr);gl.setSize(W,H,false)}
+    if(gl){nit=0;nitP=null;nitB.length=0;gl.setPixelRatio(dpr);gl.setSize(W,H,false)}
   }
   // Ancho de la columna de opciones del Taller cuando la pantalla es ancha
   const ladoGar=()=>Math.round(innerWidth>=900&&innerHeight>=560?clamp(innerWidth*.36,420,540):innerWidth*.5);
@@ -12174,6 +12201,7 @@ gl_FragColor=vec4(co,clamp(max(m*mix(.78,.88,uLi.z),ve),0.,.93));}`}));sm.render
     }else if(!race&&climaAv){h=t.hum;k=t.cae}else climaAv=0;
     Sim.mojar(h,k);if(v3&&v3.secar)v3.secar(h,k);
   }
+  let nitU=0;
   function frame(t){
     const now=performance.now(),dt=Math.min(.05,(now-last)/1000);last=now;
     acc+=dt;
@@ -12234,11 +12262,11 @@ gl_FragColor=vec4(co,clamp(max(m*mix(.78,.88,uLi.z),ve),0.,.93));}`}));sm.render
     raceTick(now);
     puntuar(dt);grabar(now);
     camShake=Math.max(0,camShake-dt*2.2);
-    if(matchMedia('(prefers-reduced-motion:reduce)').matches)camShake=0;
+    if(mqMov.matches)camShake=0;
     if(now>netT){netT=now+(mundo?ritmoMundo():entered?36:300);sendNet(now)}
     camera(dt);
     if(au)sonarMotor(dt);
-    draw(now,dt);hud(now);vigilarFluidez(dt,now);
+    ajustarNit(now-nitU,now);nitU=now;draw(now,dt);hud(now);vigilarFluidez(dt,now);
     requestAnimationFrame(frame);
   }
   armarCircuito();pintarCircuito();pintarInicio();pintarPlata();pintarCasco();
