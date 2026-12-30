@@ -11,7 +11,7 @@
     const PRE='picada-barrio-v2-'+nombre+'-';
     const yo=Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(16).padStart(2,'0')).join('');
     const oyentes=[],peers=new Map(),conns=new Map(),ultimo=new Map(),vio=new Map(),enlaces=new Map();
-    let peer=null,lugar=-1,mio={},pendiente=false,n=0,cerrada=false;
+    let peer=null,lugar=-1,mio={},pendiente=false,n=0,cerrada=false,lleno=false;
     // Voz: quien prende el micrófono llama a cada jugador con conexión directa; el otro solo escucha
     let mic=null;const salen=new Map(),voces=new Map();
     function llamar(){
@@ -98,7 +98,7 @@
       }
     }
     function ocupar(k){
-      if(cerrada||k>=MAX)return;
+      if(cerrada)return;if(k>=MAX){lleno=true;return}
       const p=new Peer(PRE+k,{debug:0});
       p.on('open',()=>{if(cerrada){p.destroy();return}peer=p;lugar=k;buscar();enviar()});
       p.on('connection',cablear);
@@ -115,7 +115,7 @@
       if(pendiente)return;
       pendiente=true;
       setTimeout(()=>{
-        pendiente=false;n++;
+        pendiente=false;if(cerrada)return;n++;
         const d={i:yo,n,p:mio};
         if(n%20===1)d.v=directos();
         for(const c of conns.values())if(c.open)try{c.send(d)}catch{}
@@ -138,6 +138,7 @@
 
     return {
       name:nombre,
+      estado:()=>({lleno,listo:lugar>=0}),
       presence(patch){
         for(const k in patch){if(patch[k]===null)delete mio[k];else mio[k]=patch[k]}
         enviar();return Promise.resolve();
