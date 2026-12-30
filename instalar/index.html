@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Instalar TRAX</title><meta name="theme-color" content="#101114"><link rel="icon" href="../icono/icono-192.png">
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#101114;color:#eceef1;font:500 17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:560px;margin:auto;padding:32px 18px 48px}h1{margin:0;font-size:2rem;font-style:italic;font-weight:900}h1+p{margin:4px 0 24px;color:#b6bac2}
+section{background:#1b1d21;border-radius:14px;padding:18px;margin:0 0 14px;display:flex;flex-direction:column}section.tuyo{outline:2px solid #b9e23c}h2{margin:0 0 8px;font-size:1.3rem}
+ol{margin:0 0 4px;padding-left:22px}li{margin:4px 0}.b{display:block;text-align:center;margin:2px 0 14px;padding:15px;border-radius:10px;background:#b9e23c;color:#14160f;font-weight:800;font-size:1.1rem;text-decoration:none}.b:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
+small{color:#b6bac2;font-size:.92rem}a{color:#cfee6d}#lista{display:flex;flex-direction:column}.tuyo{order:-1}
+</style></head><body><main><h1>Instalar TRAX</h1><p>El juego completo, a pantalla completa y con su ícono. Se actualiza solo y necesita internet.</p>
+<div id="lista">
+<section id="android"><h2>Android</h2><a class="b" href="TRAX-Android.apk" download>Descargar para Android</a><ol><li>Abrí el archivo descargado.</li><li>Si el celular lo pide, permití instalar aplicaciones de este origen.</li><li>Tocá <b>Instalar</b>.</li></ol><small>Hace falta tener Google Chrome. Si ya lo instalaste desde Google Play, no hace falta este archivo.</small></section>
+<section id="iphone"><h2>iPhone</h2><a class="b" href="../">Abrir TRAX</a><ol><li>Abrí el juego en <b>Safari</b>.</li><li>Tocá <b>Compartir</b> y después <b>Agregar a inicio</b>.</li><li>Entrá desde el ícono nuevo: queda sin barras del navegador.</li></ol></section>
+<section id="pc"><h2>PC con Windows</h2><a class="b" href="TRAX-PC.exe" download>Descargar para PC</a><ol><li>Abrí el archivo y aceptá instalar.</li><li>Si Windows avisa que no lo reconoce, tocá <b>Más información</b> y <b>Ejecutar de todas formas</b>.</li><li>Queda en el escritorio y en el menú Inicio.</li></ol><small>Usa la placa de video más potente y suma el nivel de gráficos Ultra. Para salir: Alt + F4.</small></section>
+</div></main><script>const u=navigator.userAgent,k=/Android/.test(u)?'android':/iPhone|iPad|iPod/.test(u)?'iphone':/Windows/.test(u)?'pc':'';if(k)document.getElementById(k).classList.add('tuyo')</script></body></html>
