@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icono/apple-touch-icon.png">
 <script>if('serviceWorker' in navigator&&(location.hostname.endsWith('github.io')||location.hostname==='localhost'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="room.js?v=mydo5wp6"></script>
+<script src="room.js?v=mydx1jlk"></script>
 </head>
 <body>
 <title>TRAX</title>
@@ -3555,10 +3555,11 @@ if(typeof module!=='undefined')module.exports=Sim;
     const n=lee('trax-graf'),tac=navigator.maxTouchPoints>0&&!/[?&]app=pc\b/.test(location.search);let caidas=0;const cayo=()=>{let l=[];try{l=JSON.parse(lee('trax-caidas')||'[]').filter(t=>Date.now()-t<6e5)}catch{}l.push(Date.now());pon('trax-caidas',JSON.stringify(l.slice(-5)));caidas=l.length};let niv=/^[0-4]$/.test(n||'')?Math.min(+n,tac?3:4):pref.liviano?0:/[?&]app=pc\b/.test(location.search)?4:3,bajo=false,tm=0,visto=performance.now();
     if(lee('trax-graf-prueba')&&tac){cayo();if(niv>0){niv--;pon('trax-graf',niv);bajo=true}}pon('trax-graf-prueba',null);
     let sigo=null;try{const s=JSON.parse(lee('trax-sigo')||'null'),d=s?Date.now()-s.t:-1;if(d>=0&&d<3e5&&[s.x,s.y,s.a].every(Number.isFinite)){sigo=s;if(s.v&&d<9e4&&tac){if(!caidas)cayo();if(niv>0&&!bajo){niv--;pon('trax-graf',niv);bajo=true}if(caidas>1)sigo=null}}}catch{}pon('trax-sigo',null);
+    let suave=0;{const d=+lee('trax-suave');if(tac&&lee('trax-entra')){sigo=null;pon('trax-suave',Date.now());suave=1;if(!caidas)cayo();if(niv>0&&!bajo){niv--;pon('trax-graf',niv);bajo=true}}else suave=tac&&d&&Date.now()-d<6048e5?1:0;pon('trax-entra',null)}const entrando=v=>pon('trax-entra',v&&tac&&!document.hidden?'1':null);
     let ult=null;const marca=(c,v)=>{ult=c?{x:+c.x.toFixed(1),y:+c.y.toFixed(1),a:+c.a.toFixed(2),t:Date.now(),v:v?1:0}:null;pon('trax-sigo',ult&&JSON.stringify(ult))},calma=()=>{if(ult){ult.v=0;ult.t=Date.now();pon('trax-sigo',JSON.stringify(ult))}};
     const listo=()=>{clearTimeout(tm);pon('trax-graf-prueba',null)};
-    const seFue=()=>{listo();calma()};addEventListener('pagehide',seFue);document.addEventListener('visibilitychange',()=>{visto=performance.now();if(document.hidden)seFue()});
-    return {sigo,caidas,marca,suelto:0,niv,tac,bajo,elegido:n!=null,menos:niv<2,lento:0,tope:tac?3:4,poner(v){pon('trax-graf',v)},fijar(v){pon('trax-graf',v);niv=this.niv=v;this.menos=v<2;this.elegido=true;this.lento=0;visto=performance.now()},
+    const seFue=()=>{listo();entrando(0);calma()};addEventListener('pagehide',seFue);document.addEventListener('visibilitychange',()=>{visto=performance.now();if(document.hidden)seFue()});
+    return {sigo,caidas,suave,entrando,marca,suelto:0,niv,tac,bajo,elegido:n!=null,menos:niv<2,lento:0,tope:tac?3:4,poner(v){pon('trax-graf',v)},fijar(v){pon('trax-graf',v);pon('trax-suave',null);niv=this.niv=v;this.menos=v<2;this.elegido=true;this.lento=0;visto=performance.now()},
       armando(){if(!tac||document.hidden)return;pon('trax-graf-prueba','1');clearTimeout(tm);tm=setTimeout(listo,20000)},
       perdido(){return tac&&niv>0&&!document.hidden&&performance.now()-visto>4000}};
   })();
@@ -5676,6 +5677,9 @@ if(typeof module!=='undefined')module.exports=Sim;
   }
   // Los efectos gráficos se mandan a preparar todos juntos y se espera sin trabar la pantalla.
   // Un cuadro de ensayo recorre la escena entera sin dibujarla; cuando están listos se completan y arranca de verdad
+  const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;
+  // El garaje suelta lo suyo de la placa antes de armar el mundo; al volver se sube solo
+  const sueltaGaraje=()=>{if(!gl||!GRAF.tac||!sala)return;const v=new Set();sala.esc.traverse(o=>{if(o.geometry)v.add(o.geometry);for(const m of [].concat(o.material||[])){for(const k in m){const t=m[k];if(t&&t.isTexture)v.add(t)}for(const k in m.uniforms||{}){const t=m.uniforms[k].value;if(t&&t.isTexture)v.add(t)}}if(o.shadow&&o.shadow.map){o.shadow.map.dispose();o.shadow.map=null}});for(const q of v)q.dispose();gl.renderLists.dispose()};
   const TIBIA=(()=>{
     let est=0,mats=null,nuevos=null,tot=0,t0=0,ext=null,hechos=0;const K0=35714,K1=37297,AU=35718,AA=35721;
     const ensayo=(esc,cam,otros)=>{
@@ -5691,7 +5695,7 @@ if(typeof module!=='undefined')module.exports=Sim;
     // Con el programa listo se leen sus datos y se los pasa a los materiales que lo usan
     const completa=p=>{const c=gl.getContext(),u=p.getUniforms(),f=new u.constructor(c,p.program),a=p.getAttributes();u.seq=f.seq;u.map=f.map;for(let i=0,n=c.getProgramParameter(p.program,AA);i<n;i++){const m=c.getActiveAttrib(p.program,i).name;a[m]=c.getAttribLocation(p.program,m)}};
     const cierra=()=>{for(const m of mats){const q=gl.properties.get(m);if(q.currentProgram&&q.uniforms)q.uniformsList=q.currentProgram.getUniforms().seq.filter(s=>s.id in q.uniforms)}mats=nuevos=null;est=2};
-    return {get est(){return est},avance(){return est===2?1:tot?hechos/tot:0},reinicia(){if(est!==1)est=0},
+    return {get est(){return est},avance(){return est===2?1:tot?hechos/tot:0},reinicia(){if(est!==1)est=IOS?2:0},
       // Devuelve si todavía hay que esperar
       paso(esc,cam,otros){
         if(est===2)return false;
@@ -5704,15 +5708,15 @@ if(typeof module!=='undefined')module.exports=Sim;
   // Pantalla de carga con tomas del barrio. El video corre por su cuenta aunque el juego esté ocupado
   const CARGA=(()=>{
     let va=false,t0=0,fr=0,cola=null,tm=0;const cual=()=>innerWidth>innerHeight?'h':'v';
-    const baja=k=>tomaDe(k);
+    const baja=k=>GRAF.suave?Promise.resolve(null):tomaDe(k+'2');
     const barra=(f,t)=>{$('cm-i').style.transform='scaleX('+f.toFixed(3)+')';if(t&&$('cm-s').textContent!==t)$('cm-s').textContent=t};
-    function saca(){if(!va)return;va=false;clearTimeout(tm);barra(1);const c=$('carga-m'),v=c.querySelector('video');if(me)me.frozen=false;c.classList.add('va');setTimeout(()=>{if(va)return;c.hidden=true;c.classList.remove('va');v.pause();v.removeAttribute('src');v.load();v.hidden=true},500)}
+    function saca(){if(!va)return;va=false;setTimeout(()=>{if(!va)GRAF.entrando(0)},6000);clearTimeout(tm);barra(1);const c=$('carga-m'),v=c.querySelector('video');if(me)me.frozen=false;c.classList.add('va');setTimeout(()=>{if(va)return;c.hidden=true;c.classList.remove('va');v.pause();v.removeAttribute('src');v.load();v.hidden=true},500)}
     return {get va(){return va},baja(){baja(cual())},
       entra(fin){if(va)return;const sigue=()=>{correrLibre();if(fin)fin()};if(!gl){sigue();return}
-        va=true;t0=performance.now();fr=0;TIBIA.reinicia();const k=cual(),c=$('carga-m'),v=c.querySelector('video');c.querySelector('.cm-f').style.backgroundImage='url(mapa/toma-'+k+'.jpg)';barra(.04,'Armando el barrio…');c.classList.remove('va');c.hidden=false;
+        va=true;t0=performance.now();fr=0;TIBIA.reinicia();const k=cual(),c=$('carga-m'),v=c.querySelector('video');c.querySelector('.cm-f').style.backgroundImage='url(mapa/toma-'+k+'2.jpg)';GRAF.entrando(1);barra(.04,'Armando el barrio…');c.classList.remove('va');c.hidden=false;
         // Si el video todavía no bajó o el teléfono no lo deja arrancar, queda la foto en movimiento
         const pone=u=>{if(!u||!va)return;v.onplaying=()=>{v.hidden=false};v.src=u;const q=v.play();if(q)q.catch(()=>{v.hidden=true})};const b=baja(k);b.then(pone);
-        const ya=()=>{if(!va)return;try{sigue()}catch(e){console.warn(e);saca();throw e}if(me){me.frozen=true;GRAF.marca(me,1)}barra(.3)};
+        const ya=()=>{if(!va)return;try{sueltaGaraje()}catch(e){console.warn(e)}try{sigue()}catch(e){console.warn(e);saca();throw e}if(me){me.frozen=true;GRAF.marca(me,1)}barra(.3)};
         // Un respiro para que la pantalla se vea y el video arranque antes del trabajo pesado
         Promise.race([b,new Promise(r=>setTimeout(r,700))]).then(()=>setTimeout(()=>requestAnimationFrame(()=>setTimeout(ya,90)),90));tm=setTimeout(saca,60000)},
       // Se llama en cada cuadro del mundo mientras la pantalla está puesta
